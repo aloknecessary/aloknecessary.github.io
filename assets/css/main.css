@@ -401,6 +401,14 @@ footer {
   display: inline;
 }
 
+.footer-deploy-info {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  opacity: 0.7;
+  font-family: monospace;
+}
+
 /* ============================================================
    CODE BLOCKS
 ============================================================ */
