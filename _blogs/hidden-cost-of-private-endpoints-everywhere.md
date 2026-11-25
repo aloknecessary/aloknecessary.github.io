@@ -6,6 +6,7 @@ author: Alok Ranjan Daftuar
 categories:
   - cloud
   - security
+  - networking
 tags: [private-endpoints, cloud-security, aws-privatelink, azure-private-link, dns, networking, cloud-architecture, security-architecture, cost-optimization, vpc]
 excerpt: "An honest examination of private endpoint proliferation in cloud architectures, covering the hidden costs of DNS complexity, network debugging nightmares, and when private endpoints are actually unnecessary despite security theater."
 description: "Critical analysis of private endpoint over-engineering in cloud environments, examining DNS complexity, debugging challenges, cost implications, and practical decision frameworks for when private connectivity is genuinely needed versus security theater."

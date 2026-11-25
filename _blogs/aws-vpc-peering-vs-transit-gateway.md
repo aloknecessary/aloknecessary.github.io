@@ -10,6 +10,7 @@ keywords: "vpc peering, transit gateway, aws networking, inter-vpc connectivity,
 twitter_card: "summary_large_image"
 categories:
   - cloud
+  - networking
 tags: [vpc-peering, transit-gateway, networking, multi-account, routing, aws, terraform, dns, security-groups, aws-ram]
 series: "AWS Network Architecture"
 series_order: 2

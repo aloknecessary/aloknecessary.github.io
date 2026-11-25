@@ -9,6 +9,7 @@ keywords: "aws multi-account networking, shared vpc, resource access manager, tr
 twitter_card: "summary_large_image"
 categories:
   - cloud
+  - networking
 tags: [multi-account, shared-vpc, aws-organizations, resource-access-manager, transit-gateway, hub-and-spoke, vpc, cidr, dns, aws-ram]
 series: "AWS Network Architecture"
 series_order: 4

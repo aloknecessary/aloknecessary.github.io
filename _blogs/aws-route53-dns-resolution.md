@@ -9,6 +9,7 @@ keywords: "route53, dns, private hosted zone, route53 resolver, hybrid dns, aws 
 twitter_card: "summary_large_image"
 categories:
   - cloud
+  - networking
 tags: [route53, dns, resolver, private-hosted-zone, hybrid-dns, privatelink]
 series: "AWS Network Architecture"
 series_order: 5
