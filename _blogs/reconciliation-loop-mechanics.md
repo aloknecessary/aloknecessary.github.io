@@ -1,7 +1,7 @@
 ---
 title: "The Reconciliation Loop, Mechanically: Triggers, Requeues, Finalizers, and Status"
-date: 2026-11-16
-last_modified_at: 2026-11-16T12:48:06+05:30
+date: 2026-12-08
+last_modified_at: 2026-12-08T10:48:06+05:30
 author: Alok Ranjan Daftuar
 description: "A mechanical walkthrough of the Kubernetes controller reconciliation loop: what Reconcile() actually receives, how to structure idempotent passes, requeue semantics, finalizer safety, and status that reflects observed generation."
 excerpt: "Reconcile() doesn't receive an event, a diff, or a reason. It receives a name. What follows from that: idempotent steps, correct requeue semantics, finalizers that can't wedge a resource, and status that tells the truth."
