@@ -45,6 +45,10 @@ layout: default
     {% endfor %}
 
     {% assign sorted_tags = tag_list | sort %}
+
+    <!-- A-Z Navigator -->
+    <nav id="tag-az-nav" class="tag-az-nav" aria-label="Jump to tag by letter"></nav>
+
     <!-- Tags listing -->
     <div class="tags-container">
       {% for tag in sorted_tags %}
@@ -75,7 +79,83 @@ layout: default
     setTimeout(() => {
       document.getElementById("tags-loader").style.display = "none";
       document.getElementById("tags-content").classList.remove("hidden");
+      buildAzNav();
+      // Nav hidden by default — only shown when A-Z sort is active
+      document.getElementById('tag-az-nav').classList.add('az-nav--hidden');
     }, 350);
+  });
+
+  function buildAzNav() {
+    const nav = document.getElementById('tag-az-nav');
+    if (!nav) return;
+
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+    const blocks = document.querySelectorAll('.tag-block');
+
+    const active = new Set();
+    blocks.forEach(b => {
+      const first = (b.dataset.name || '').charAt(0).toUpperCase();
+      if (first) active.add(first);
+    });
+
+    nav.innerHTML = '';
+    letters.forEach(letter => {
+      const btn = document.createElement('button');
+      btn.className = 'az-btn' + (active.has(letter) ? '' : ' az-btn--empty');
+      btn.textContent = letter;
+      btn.disabled = !active.has(letter);
+      btn.setAttribute('aria-label', 'Jump to tags starting with ' + letter);
+      if (active.has(letter)) {
+        btn.addEventListener('click', () => activateAlphaAndScroll(letter));
+      }
+      nav.appendChild(btn);
+    });
+  }
+
+  function activateAlphaAndScroll(letter) {
+    const isAlpha = document.querySelector('.sort-btn[data-sort="alpha"]')?.classList.contains('active')
+                 || document.querySelector('.sort-menu-item[data-sort="alpha"]')?.classList.contains('active');
+    if (!isAlpha) {
+      // Trigger A-Z sort by clicking the button programmatically
+      const alphaBtn = document.querySelector('.sort-btn[data-sort="alpha"]')
+                    || document.querySelector('.sort-menu-item[data-sort="alpha"]');
+      if (alphaBtn) alphaBtn.click();
+      // Wait one tick for DOM reorder before scrolling
+      setTimeout(() => scrollToLetter(letter), 50);
+    } else {
+      scrollToLetter(letter);
+    }
+  }
+
+  function scrollToLetter(letter) {
+    const blocks = document.querySelectorAll('.tag-block');
+    for (const block of blocks) {
+      const first = (block.dataset.name || '').charAt(0).toUpperCase();
+      if (first === letter) {
+        const navBar = document.querySelector('.nav-bar');
+        const offset = (navBar ? navBar.offsetHeight : 60) + 12;
+        const top = block.getBoundingClientRect().top + window.scrollY - offset;
+        window.scrollTo({ top, behavior: 'smooth' });
+        history.pushState(null, '', '#' + block.id);
+        window.dispatchEvent(new Event('hashchange'));
+        break;
+      }
+    }
+  }
+
+  // Show nav only when A-Z sort is active, hide otherwise
+  document.addEventListener('click', function(e) {
+    const btn = e.target.closest('.sort-btn, .sort-menu-item');
+    if (!btn) return;
+    const mode = btn.dataset.sort;
+    const nav = document.getElementById('tag-az-nav');
+    if (!nav) return;
+    if (mode === 'alpha') {
+      nav.classList.remove('az-nav--hidden');
+      buildAzNav();
+    } else {
+      nav.classList.add('az-nav--hidden');
+    }
   });
 </script>
 

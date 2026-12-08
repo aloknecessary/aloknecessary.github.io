@@ -135,6 +135,61 @@
   line-height: 1;
 }
 
+/* A-Z Navigator */
+.tag-az-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-bottom: 2rem;
+  padding: 0.75rem 1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.tag-az-nav.az-nav--hidden {
+  display: none;
+}
+
+.az-btn {
+  width: 2rem;
+  height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid var(--primary);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--primary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  line-height: 1;
+}
+
+.az-btn:hover:not(:disabled) {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.az-btn--empty {
+  color: var(--muted);
+  border-color: var(--border);
+  cursor: default;
+  opacity: 0.35;
+}
+
+@media (max-width: 767px) {
+  .az-btn {
+    width: 1.75rem;
+    height: 1.75rem;
+    font-size: 0.72rem;
+  }
+}
+
 /* Active state styling */
 .tag-block.active > .tag-heading {
   background-color: var(--tag-bg);
