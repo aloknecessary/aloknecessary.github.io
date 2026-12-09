@@ -44,7 +44,7 @@
 .pref-panel {
   display: none;
   position: fixed;
-  width: 320px;
+  width: 360px;
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -202,7 +202,20 @@
   font-size: 0.74rem;
   color: var(--muted);
   line-height: 1.5;
+  text-align: justify;
   background: var(--bg-soft);
+}
+
+.pref-deploy-divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 0.4rem 0 0.35rem;
+}
+
+.pref-deploy-info {
+  font-size: 0.7rem;
+  color: var(--muted);
+  opacity: 0.75;
 }
 
 /* Backdrop — desktop only */
