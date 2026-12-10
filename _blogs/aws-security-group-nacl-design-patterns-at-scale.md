@@ -1,7 +1,7 @@
 ---
 title: "Security Groups and NACLs at Scale: Design Patterns That Survive Growth"
 date: 2026-12-04
-last_modified_at: 2026-12-04T14:49:58+05:30
+last_modified_at: 2026-12-10T13:02:47+05:30
 author: Alok Ranjan Daftuar
 description: "Security groups work fine at ten instances and become a liability at ten thousand. This article covers the design patterns that keep that from happening: group references over CIDRs, single-purpose composition, managed prefix lists, egress control, and how NACLs fit in as a coarse guardrail."
 excerpt: "Security groups work fine at ten instances and become a liability at ten thousand. The failure isn't the feature, it's the habits: CIDR-based rules, one giant group per app, and no way to tell which rules anything still depends on."
@@ -222,7 +222,21 @@ Number rules in steps of 10 or 100 so there's room to insert a rule later withou
 
 ## Cross-VPC and cross-account referencing
 
-Security group references have scope limits that matter as the network grows beyond one VPC. Referencing another group by ID works within a VPC and across a VPC peering connection in the same region, but not across a Transit Gateway. The second case is the one that catches hub-and-spoke designs: once VPCs are connected through a Transit Gateway, rules between them have to use CIDRs or prefix lists. A practical convention is to give each VPC or segment a stable, documented CIDR block and manage those blocks as prefix lists, so cross-VPC rules stay readable. In a Shared VPC, participants can generally reference security groups owned by other participants in the same VPC; check the current documentation for the exact behaviour before relying on it.
+Security group references have scope limits that matter as the network grows beyond one VPC. Referencing another group by ID works within a VPC and across a VPC peering connection in the same region. Since September 2024 it also works across a Transit Gateway, with conditions that catch people out:
+
+- **Inbound rules only.** Outbound rules can't reference a security group in another VPC through a transit gateway.
+- **Same region only.** Both VPCs must be attached to the same transit gateway in the same region.
+- **Opt-in at two levels.** The Security Group Referencing Support option is off by default on the transit gateway, including gateways created before the feature existed. It's on by default on VPC attachments. It has to be enabled on both the gateway and each attachment, and if either is off, traffic that relies only on a cross-VPC reference is silently dropped.
+- **Not through inspection.** It doesn't work when traffic passes through Gateway Load Balancer, AWS Network Firewall, or a third-party appliance, and it isn't supported with Outposts or some Local Zone types.
+
+```bash
+aws ec2 modify-transit-gateway --transit-gateway-id tgw-1234abcd \
+  --options SecurityGroupReferencingSupport=enable
+```
+
+Cross-account references work too, which suits Shared VPC and multi-account designs. Deleting a referenced security group or a VPC attachment leaves the rules that point at it stale, so check `describe-stale-security-groups` before removing either.
+
+Wherever referencing isn't available (outbound rules, cross-region paths, or an inspection VPC in the middle), fall back to CIDRs. A practical convention is to give each VPC or segment a stable, documented CIDR block and manage those blocks as prefix lists, so those rules stay readable. In a Shared VPC, participants can generally reference security groups owned by other participants in the same VPC; check the current documentation for the exact behaviour before relying on it.
 
 ## Enforcing a baseline across accounts
 
