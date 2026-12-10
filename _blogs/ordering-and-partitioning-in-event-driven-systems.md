@@ -1,7 +1,7 @@
 ---
 title: "Ordering and Partitioning in Event-Driven Systems"
 date: 2026-11-12
-last_modified_at: 2026-11-12T11:30:58+05:30
+last_modified_at: 2026-12-10T13:14:45+05:30
 author: Alok Ranjan Daftuar
 description: "'Process events in order' hides two decisions: in order relative to what, and at what throughput cost. How ordering scopes work in SQS FIFO, Service Bus sessions, Kafka, Event Hubs and Kinesis, how to pick the partition key, and where order still breaks."
 excerpt: "'The events must be processed in order' is an unfinished sentence. This post covers how ordering scopes work across SQS FIFO, Service Bus sessions, Kafka, Event Hubs and Kinesis — how to pick the right partition key, size your lanes, and defend against the six places order breaks even when the broker is doing its job."
@@ -138,9 +138,9 @@ Event Hubs works the same way with a partition key. Prefer the partition key to 
 
 Per-key ordering means your maximum parallelism is the number of lanes:
 
-- **Kafka and Event Hubs:** a consumer group can have at most as many active consumers as partitions. A thirteenth consumer on a twelve-partition topic sits idle.
+- **Kafka and Event Hubs:** a consumer group can have at most as many active consumers as partitions. A thirteenth consumer on a twelve-partition topic sits idle. Kafka 4.2 added production-ready share groups, where consumers can outnumber partitions, but several consumers then read the same partition and acknowledge records individually, so per-key order is gone. Use them for work that doesn't need ordering, not as a way around this ceiling.
 - **SQS FIFO and Service Bus:** parallelism is the number of distinct active groups or sessions, so it depends on key cardinality at that moment, not on a setting.
-- **Partition count is hard to change safely.** Kafka can add partitions but never remove them, and adding partitions changes the key-to-partition mapping, so events for the same key can now land in a different partition than their predecessors. Event Hubs Basic and Standard fix the count at creation.
+- **Partition count is hard to change safely.** Kafka can add partitions but never remove them, and adding partitions changes the key-to-partition mapping, so events for the same key can now land in a different partition than their predecessors. Event Hubs Basic and Standard fix the count at creation, and Premium and Dedicated can increase it but never decrease it.
 
 Size partitions for the parallelism you will want in a year, not the parallelism you need this quarter: take your target peak throughput divided by what one consumer sustains, add headroom, and round up. If you must add partitions to a live Kafka topic, pause producers and let consumers drain first so no in-flight key straddles the change.
 

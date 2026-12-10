@@ -1,7 +1,7 @@
 ---
 title: "Post-Migration Validation: Proving a Migrated Server Is Actually Equivalent"
 date: 2026-11-20
-last_modified_at: 2026-11-20T14:43:03+05:30
+last_modified_at: 2026-12-10T13:14:45+05:30
 author: Alok Ranjan Daftuar
 description: "A running instance that answers a health check has proven almost nothing. This post covers a bottom-up validation framework for Azure-to-AWS migrations — OS and boot, storage, network, application, data, performance, and security — with scripts you can run inside the rollback window."
 excerpt: "A running instance that answers a health check has proven almost nothing. Validation means showing the migrated server behaves like the source did, against criteria you wrote down before cutover — and recording a pass or fail while the rollback window is still open."
@@ -216,7 +216,7 @@ The sign-off rule I use is simple. A server is eligible to finalize only when ev
 
 Validation ends with cleanup, because the staging infrastructure described in the MGN architecture article keeps billing until you act. Once a server passes and the rollback window closes:
 
-1. Finalize the cutover, then archive the source server in MGN so replication resources are released.
+1. Finalize the cutover in MGN. This stops replication, discards the replicated data, and terminates the replication resources (AWS documents this as happening within about 90 minutes). It can't be undone, and the launched cutover instance is left running. Then archive the source server so it drops out of the active list.
 2. Confirm the replication servers and staging volumes are actually gone, not just detached from the console view.
 3. Delete the retained Azure VM and disks on the date you committed to when you set the retention period.
 4. Restore any DNS TTLs you lowered for cutover.
