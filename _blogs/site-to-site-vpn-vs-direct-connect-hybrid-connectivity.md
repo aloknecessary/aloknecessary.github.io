@@ -1,7 +1,7 @@
 ---
 title: "Site-to-Site VPN vs Direct Connect: Hybrid Connectivity Is a Choice of Kind, Not Speed"
 date: 2026-11-23
-last_modified_at: 2026-11-23T11:46:44+05:30
+last_modified_at: 2026-12-10T13:14:45+05:30
 author: Alok Ranjan Daftuar
 description: "Site-to-Site VPN and Direct Connect differ in kind, not just speed. One is encrypted IPsec tunnels over the public internet; the other is a private dedicated circuit with no encryption by default. This article covers when to use each, how to combine them, and how to design for resilience."
 excerpt: "VPN and Direct Connect aren't a starter tier and an upgrade tier. One is encrypted tunnels over the public internet; the other is a private physical link with no encryption by default. The choice follows from that difference, not from the bandwidth number."
@@ -54,8 +54,8 @@ A VPN needs a **customer gateway** (an AWS resource that describes your on-premi
 
 | Termination point | Scope | Notable capability | Limitation |
 | --- | --- | --- | --- |
-| Virtual private gateway (VGW) | Attached to one VPC | Simple, no extra hourly attachment charge | One VPC only; no ECMP |
-| Transit Gateway | Hub for many VPCs | ECMP across tunnels, central route tables, shared via RAM | Per-attachment and per-GB charges |
+| Virtual private gateway (VGW) | Attached to one VPC | Simple, no extra hourly attachment charge | One VPC only; no ECMP; standard 1.25 Gbps tunnels only |
+| Transit Gateway (or Cloud WAN) | Hub for many VPCs | ECMP across tunnels, central route tables, shared via RAM, optional 5 Gbps Large Bandwidth Tunnels | Per-attachment and per-GB charges |
 
 For a single VPC with modest needs, a VGW is fine. For anything that will eventually serve several VPCs or accounts, terminating on a Transit Gateway avoids rebuilding the connectivity later, which is the same retrofit problem the peering and Transit Gateway article warned about.
 
@@ -101,7 +101,7 @@ Prefer BGP (dynamic routing) wherever the customer device supports it. With BGP,
 
 ### What limits a VPN
 
-Each tunnel is capped at roughly 1.25 Gbps, and a single flow is limited to one tunnel. A VGW-terminated connection therefore tops out around that figure per flow. On a Transit Gateway, you can run multiple VPN connections with BGP and use **ECMP** to spread traffic across tunnels and aggregate bandwidth, though each individual flow still rides one tunnel. Two more practical limits show up in real deployments: the encapsulation overhead means the effective MTU is below 1500, so MSS clamping is worth configuring on the customer device to avoid fragmentation, and the number of routes you can advertise over a BGP session is quota-limited, so summarise prefixes instead of advertising every subnet individually.
+A standard tunnel is capped at roughly 1.25 Gbps, and a single flow is limited to one tunnel. A VGW-terminated connection therefore tops out around that figure per flow. Since November 2025, VPN connections attached to a Transit Gateway or Cloud WAN can instead use **Large Bandwidth Tunnels**, which raise the cap to 5 Gbps per tunnel. It's a per-connection setting, and VGW-terminated connections can't use it. On a Transit Gateway, you can also run multiple VPN connections with BGP and use **ECMP** to spread traffic across tunnels and aggregate bandwidth, though each individual flow still rides one tunnel. Two more practical limits show up in real deployments: the encapsulation overhead means the effective MTU is below 1500, so MSS clamping is worth configuring on the customer device to avoid fragmentation, and the number of routes you can advertise over a BGP session is quota-limited, so summarise prefixes instead of advertising every subnet individually.
 
 ### Monitoring tunnel state
 
@@ -133,7 +133,7 @@ Alarming on "less than fully up" rather than "fully down" is the point. By the t
 
 ### Connection types
 
-A **dedicated connection** is a physical port allocated to you at a Direct Connect location, offered at 1, 10, and 100 Gbps. A **hosted connection** is provisioned by an AWS partner on their own capacity at a wider range of speeds, including much smaller ones, which suits workloads that need a private link but not a full port. In either case there's a physical component: a cross-connect at a colocation facility, a letter of authorisation, and a partner or carrier in the middle. That's why Direct Connect is measured in weeks, where a VPN is measured in minutes.
+A **dedicated connection** is a physical port allocated to you at a Direct Connect location, offered at 1, 10, 100, and 400 Gbps. A **hosted connection** is provisioned by an AWS partner on their own capacity at a wider range of speeds, including much smaller ones, which suits workloads that need a private link but not a full port. In either case there's a physical component: a cross-connect at a colocation facility, a letter of authorisation, and a partner or carrier in the middle. That's why Direct Connect is measured in weeks, where a VPN is measured in minutes.
 
 ### Virtual interfaces
 
@@ -176,7 +176,7 @@ aws directconnect describe-virtual-interfaces \
 
 ### Direct Connect is not encrypted by default
 
-This catches teams who equate "private" with "encrypted." Traffic on a Direct Connect circuit travels over a dedicated path, not the public internet, but it isn't encrypted unless you make it so. If your requirements demand encryption in transit, you have two main options: MACsec, available on supported dedicated connections at higher speeds, or running an IPsec VPN over the Direct Connect link itself. The second approach gives you encryption on a private path at the cost of the VPN's throughput ceiling, and it's worth deciding before the circuit is ordered rather than after a compliance review asks.
+This catches teams who equate "private" with "encrypted." Traffic on a Direct Connect circuit travels over a dedicated path, not the public internet, but it isn't encrypted unless you make it so. If your requirements demand encryption in transit, you have two main options: MACsec, available on 10, 100, and 400 Gbps dedicated connections at selected locations, or running an IPsec VPN over the Direct Connect link itself. The second approach gives you encryption on a private path at the cost of the VPN's throughput ceiling, and it's worth deciding before the circuit is ordered rather than after a compliance review asks.
 
 ## Combining them: Direct Connect primary, VPN backup
 
@@ -204,7 +204,7 @@ A single Direct Connect connection is a single point of failure at the port, the
 | Path | Public internet | Private dedicated circuit |
 | Encryption | IPsec, built in | None by default; MACsec or IPsec over it |
 | Latency and jitter | Variable with internet path | Consistent |
-| Bandwidth | About 1.25 Gbps per tunnel; aggregate with ECMP on Transit Gateway | 1 to 100 Gbps dedicated; partner speeds lower |
+| Bandwidth | About 1.25 Gbps per tunnel, or 5 Gbps with Large Bandwidth Tunnels on Transit Gateway; aggregate with ECMP | 1 to 400 Gbps dedicated; hosted connections from 50 Mbps to 25 Gbps |
 | Cost shape | Hourly per connection plus data transfer | Port-hours plus lower per-GB transfer, plus carrier and colocation costs |
 | Redundancy | Two tunnels per connection | Designed by adding connections and locations |
 | Good fit | Getting connected quickly, backup path, modest or bursty traffic | Sustained high volume, latency-sensitive traffic, large data transfer |
@@ -213,7 +213,7 @@ On cost, the crossover isn't a fixed traffic number. VPN is cheap to hold and ch
 
 ## Cross-cloud: connecting an Azure environment
 
-For a phased migration from Azure, the AWS-side options above apply unchanged. What differs is the other end. The usual starting point is a Site-to-Site VPN between an Azure VPN gateway and the AWS Transit Gateway, which can be up quickly and carries the DNS forwarding traffic described in the DNS article. A private circuit between the two clouds typically goes through a shared colocation facility or a connectivity provider rather than a direct link. Whichever you choose, the address spaces have to be reconciled first: overlapping CIDRs make any of this unusable, which is the central point of the [CIDR planning article](/blogs/aws-migration-cidr-planning/) in the Migration Playbook series.
+For a phased migration from Azure, the AWS-side options above apply unchanged. What differs is the other end. The usual starting point is a Site-to-Site VPN between an Azure VPN gateway and the AWS Transit Gateway, which can be up quickly and carries the DNS forwarding traffic described in the DNS article. For a private path, AWS Interconnect - multicloud with Microsoft Azure became generally available in November 2026. It's a managed service that provisions a private connection between the two clouds from the console, CLI, or API: you pick the target cloud, the region on the other side, and the bandwidth, and AWS and Microsoft run the underlying circuit. At launch it's available in only three AWS regions (us-east-1, ap-southeast-2, and eu-central-1), so check your region first. Outside those regions, the older route still applies: a Direct Connect circuit and an Azure ExpressRoute circuit meeting at a shared colocation facility or a connectivity provider, which brings back the weeks-long lead time and the routers and BGP sessions you operate yourself. Whichever you choose, the address spaces have to be reconciled first: overlapping CIDRs make any of this unusable, which is the central point of the [CIDR planning article](/blogs/aws-migration-cidr-planning/) in the Migration Playbook series.
 
 ## Troubleshooting, in order
 
