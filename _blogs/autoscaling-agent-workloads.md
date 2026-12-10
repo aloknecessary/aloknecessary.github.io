@@ -1,7 +1,7 @@
 ---
 title: "Autoscaling Agent Workloads"
 date: 2026-11-26
-last_modified_at: 2026-11-26T10:29:24+05:30
+last_modified_at: 2026-12-10T13:02:47+05:30
 author: Alok Ranjan Daftuar
 description: "CPU-based autoscaling fails for I/O-bound MCP servers — a replica holding 20 concurrent tool calls waiting on downstream APIs shows near-zero CPU while fully saturated. This article replaces the HPA with KEDA scaling on in-flight concurrency, adds drain-aware scale-down, and pre-provisions capacity so bursts never wait on a node."
 excerpt: "CPU utilization barely moves while an I/O-bound MCP server is completely busy. Scale on in-flight concurrency instead, protect busy replicas on the way down, and put capacity in place before the pods need it."
@@ -237,7 +237,7 @@ spec:
       terminationGracePeriodSeconds: 0
       containers:
         - name: pause
-          image: registry.k8s.io/pause:3.9
+          image: registry.k8s.io/pause:3.10
           resources:
             requests: { cpu: 500m, memory: 512Mi }
 ```
@@ -293,11 +293,16 @@ export default function () {
     __ENV.MCP_URL,
     JSON.stringify({
       jsonrpc: "2.0", id: 1, method: "tools/call",
-      params: { name: "slow-lookup", arguments: {} },
+      params: {
+        name: "slow-lookup",
+        arguments: {},
+        _meta: { "io.modelcontextprotocol/clientInfo": { name: "k6-load-test", version: "1.0" } },
+      },
     }),
     { headers: {
         "Content-Type": "application/json",
         "Accept": "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2026-07-28",
         "Mcp-Method": "tools/call",
         "Mcp-Name": "slow-lookup",
     } },
@@ -305,6 +310,8 @@ export default function () {
   check(res, { ok: (r) => r.status === 200 });
 }
 ```
+
+The request shape follows the 2026-07-28 MCP spec, which dropped the `initialize` handshake and session ID: each call carries the protocol version header, the `Mcp-Method` and `Mcp-Name` routing headers, and client info in `_meta`. If your server still speaks an older revision, drop the `MCP-Protocol-Version` header and `_meta`. The stateless design also helps here, since any replica can serve any call and no sticky routing skews the per-pod numbers.
 
 Scale the Deployment to a known size, run the ramp, and watch p95 latency against `mcp_inflight_calls` per pod. Find the concurrency where p95 first breaks your latency target, then set the threshold at roughly 70% of it. That leaves headroom for the 15-second polling interval and the time a new pod takes to become ready, during which load keeps rising. Repeat the test whenever the tool set changes, since a new slow tool shifts the number.
 

@@ -1,7 +1,7 @@
 ---
 title: "Event Schema Evolution and Contracts"
 date: 2026-11-30
-last_modified_at: 2026-11-30T22:41:42+05:30
+last_modified_at: 2026-12-10T13:02:47+05:30
 author: Alok Ranjan Daftuar
 description: "Adding a field is not always safe, and compatible depends on who upgrades first. This article covers compatibility modes, what each kind of schema change actually does to readers, tolerant reader patterns, CI gates with schema registries on AWS and Azure, and how to ship a breaking change without a flag day."
 excerpt: "Whether a schema change is safe depends on who reads the data, which version they were built against, and whether the reader is strict or tolerant. An event schema is a public API with consumers you may not know about, and its old versions never fully go away."
@@ -148,7 +148,7 @@ In .NET, `System.Text.Json`'s enum converter throws on unrecognised names, so de
 
 You cannot decode historical events if the message does not say which schema wrote it. Two common mechanisms:
 
-- **Registry wire format.** Confluent-style serializers prefix each message with a magic byte and a schema ID, and the deserializer fetches the schema by ID. This works across Kafka, MSK, and Event Hubs' Kafka endpoint.
+- **Registry wire format.** Confluent-style serializers prefix each message with a magic byte and a schema ID, and the deserializer fetches the schema by ID. Glue Schema Registry and Azure Schema Registry also carry a schema ID in the payload, but each through its own serializers and header layout, so producers and consumers must use the same registry's libraries.
 - **An envelope.** For SQS, SNS, Service Bus, and EventBridge, which have no built-in registry hook, put the version in the message itself. CloudEvents defines a standard envelope for this:
 
 ```json
@@ -186,7 +186,7 @@ A policy nobody checks is a wish. Put the check where schema changes are made.
 
 **On AWS**, Glue Schema Registry (Avro, JSON Schema, Protobuf) enforces the compatibility mode you set per schema at registration time: an incompatible new version fails to register. EventBridge's schema registry is a different tool, since it discovers schemas and generates code bindings but does not act as a compatibility gate.
 
-**On Azure**, Schema Registry in Event Hubs namespaces stores versioned schemas by group. Check which compatibility rules your tier enforces, and keep a CI check regardless of what the registry does. Service Bus has no registry, so for queue and topic traffic the schema lives in your repository and the CI check is the only gate.
+**On Azure**, Schema Registry in Event Hubs namespaces (Standard, Premium, and Dedicated tiers) stores versioned schemas by group, and it stores Avro, JSON Schema, and Protobuf. Compatibility checking is narrower than the formats suggest. It applies to Avro only, the mode is set per schema group, and the options are Backward, Forward, and None. There is no Full mode and no transitive variant, so the `FULL_TRANSITIVE` default recommended above can't be enforced by the registry on Azure. Run the transitive check in CI against every registered version, and treat JSON Schema and Protobuf schemas in the registry as storage with no compatibility gate. Service Bus has no registry, so for queue and topic traffic the schema lives in your repository and the CI check is the only gate.
 
 For Confluent-compatible registries, a pull-request gate looks like this:
 
