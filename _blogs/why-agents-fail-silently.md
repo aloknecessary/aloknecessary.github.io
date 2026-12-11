@@ -1,7 +1,7 @@
 ---
 title: "Why Agents Fail Silently (and APM Won't Catch It)"
-date: 2026-11-23
-last_modified_at: 2026-11-23T17:16:57+05:30
+date: 2026-12-11
+last_modified_at: 2026-12-11T10:46:57+05:30
 author: Alok Ranjan Daftuar
 description: "APM dashboards stay green while agents loop, wander, truncate, or overspend tokens. This post explains why per-request observability misses agent failures and shows how one structured log line per step, with hashes instead of payloads and budgets enforced inside the loop, gives you the first honest picture of how your agent behaves in production."
 excerpt: "An agent can loop forty times, burn a day's token budget, and return a clean 200. Your APM dashboard will stay green. Here is a failure taxonomy for agent runs and the structured-log setup that catches each one, with no new tooling."
