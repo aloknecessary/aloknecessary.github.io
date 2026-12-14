@@ -20,8 +20,10 @@ layout: default
 
     {% if page.date %}
     <p class="meta">
-      {{ page.date | date: "%B %d, %Y" }} • {{ content | number_of_words | divided_by: 200 | plus: 1 }} min read{% if page.author %} • by <a href="https://www.linkedin.com/in/aloknecessary/" target="_blank" rel="noopener" class="author-link"><img src="https://github.com/aloknecessary.png" alt="{{ page.author }}" class="author-avatar"><span>{{ page.author }}</span></a>{% endif %}
+      <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%B %d, %Y" }}</time> • {{ content | number_of_words | divided_by: 200 | plus: 1 }} min read{% if page.author %} • by <a href="https://www.linkedin.com/in/aloknecessary/" target="_blank" rel="noopener" class="author-link"><img src="https://github.com/aloknecessary.png" alt="{{ page.author }}" class="author-avatar"><span>{{ page.author }}</span></a>{% endif %}
+      {% include post-updated.html part="date" %}
     </p>
+    {% include post-updated.html part="note" %}
     {% endif %}
     {% include share.html %}
   </header>

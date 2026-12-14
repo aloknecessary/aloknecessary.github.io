@@ -1,6 +1,6 @@
 ---
 title: "Why Agents Fail Silently (and APM Won't Catch It)"
-published: false
+published: true
 description: APM dashboards stay green while agents loop, wander, truncate, or overspend tokens — here is the structured-log setup that catches each failure with no new tooling.
 tags: ai-agents, observability, cloudwatch, azure-monitor
 canonical_url: https://aloknecessary.in/blogs/why-agents-fail-silently/

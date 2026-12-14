@@ -1,9 +1,9 @@
 ---
 title: "Post-Migration Validation: Proving a Migrated Server Is Actually Equivalent"
-published: false
+published: true
 description: "It boots and responds" is not validation. Here's a bottom-up framework for proving a migrated Azure-to-AWS server is actually equivalent — with scripts you can run inside the rollback window.
 tags: aws, migration, devops, cloud
-canonical_url: https://aloknecessary.in/blogs/post-migration-validation-azure-to-aws-workloads/?utm_source=devto&utm_medium=referral&utm_campaign=blog_syndication&utm_content=post-migration-validation-azure-to-aws-workloads
+canonical_url: https://aloknecessary.in/blogs/post-migration-validation-azure-to-aws-workloads/
 cover_image:
 cover_image_prompt: >
   A dark, cinematic tech illustration of a server migration validation process. Two server racks face each other — one faintly labelled with Azure blue tones, the other with AWS amber — connected by a glowing diagnostic pipeline. Layered checkmarks cascade down the pipeline, each representing a validation layer: OS, storage, network, application, data, performance, security. The visual suggests systematic equivalence testing rather than a simple copy. No humans, no hands, no text. Deep dark background (#0d1117), neon accent colors (electric blue, violet, soft cyan). Wide banner format, 16:9 aspect ratio. Flat-meets-glow aesthetic, suitable for a technical blog header.

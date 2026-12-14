@@ -1,0 +1,99 @@
+/* Post "last updated" signal — _includes/post-updated.html */
+
+/* Updated date: right-aligned in the meta row on tablet/desktop */
+.meta-updated {
+  margin-left: auto;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.meta-updated time {
+  font-weight: 600;
+}
+
+/* Mobile: own line under the meta row, still right-aligned
+   (767px matches main.css nav breakpoint) */
+@media (max-width: 767px) {
+  .meta-updated {
+    flex-basis: 100%;
+    text-align: right;
+  }
+}
+
+/* What-changed note: collapsible, styled after .series-toc */
+.update-note {
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
+  border-radius: 6px;
+  background: var(--bg-soft);
+}
+
+.update-note summary {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.update-note summary::-webkit-details-marker {
+  display: none;
+}
+
+.update-note summary::before {
+  content: '';
+  width: 0.7rem;
+  height: 0.7rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='9 18 15 12 9 6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: contain;
+  transition: transform 0.2s ease;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.update-note[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.update-note-date {
+  font-weight: 400;
+}
+
+.update-note-body {
+  text-align: left;   /* article body is justified; that leaves gaps in a narrow box */
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+/* Global li/p rules set 1rem; keep the note's smaller size */
+.update-note-body p,
+.update-note-body li {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.update-note-body p {
+  margin: 0 0 0.4rem;
+}
+
+.update-note-body ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.update-note-body li {
+  margin-bottom: 0.25rem;
+}
+
+.update-note-body > :last-child {
+  margin-bottom: 0;
+}

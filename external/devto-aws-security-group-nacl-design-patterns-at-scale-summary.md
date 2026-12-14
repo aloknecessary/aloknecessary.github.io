@@ -1,9 +1,9 @@
 ---
 title: "Security Groups and NACLs at Scale: Design Patterns That Survive Growth"
-published: false
+published: true
 description: Security groups work fine at ten instances and become a liability at ten thousand. Six patterns that keep that from happening, plus where NACLs actually earn their place.
 tags: aws, security, networking, terraform
-canonical_url: https://aloknecessary.in/blogs/aws-security-group-nacl-design-patterns-at-scale/?utm_source=devto&utm_medium=referral&utm_campaign=blog_syndication&utm_content=aws-security-group-nacl-design-patterns-at-scale
+canonical_url: https://aloknecessary.in/blogs/aws-security-group-nacl-design-patterns-at-scale/
 cover_image:
 cover_image_prompt: >
   A dark, cinematic tech illustration of a layered AWS network security architecture. Glowing concentric security boundaries around VPC subnets, with directional arrows showing traffic flow between ALB, app tier, and database tier nodes. Shield icons at each layer boundary. No humans, no hands, no text. Deep dark background (#0d1117), neon accent colors (electric blue, violet, soft cyan). Wide banner format, 16:9 aspect ratio. Flat-meets-glow aesthetic, suitable for a technical blog header.

@@ -1,7 +1,7 @@
 ---
 title: "Multi-Agent Systems Architecture: Patterns, Pitfalls, and Production Reality"
 date: 2026-08-10
-last_modified_at: 2026-08-10T11:11:21+05:30
+last_modified_at: 2026-12-14T14:35:43+05:30
 author: Alok Ranjan Daftuar
 description: "A systems architect's guide to multi-agent production design — orchestration vs. choreography, the four coordination patterns and their failure modes, state persistence, inter-agent protocols, cost controls, and the observability discipline that separates systems that survive production from systems that look fine until the cloud bill arrives."
 excerpt: "An agent stuck in an infinite retry loop doesn't show up in your error rate — it shows up in your AWS bill. This post covers the four coordination patterns, orchestration vs choreography, state persistence, inter-agent contracts (MCP/A2A), failure isolation with circuit breakers and sagas, cost controls, and the observability that detects 'wrong' as distinct from 'down.'"
@@ -12,6 +12,9 @@ categories:
 tags: [ai, agents, multi-agent, llm, architecture, production, observability, distributed-systems, orchestration, patterns]
 series: "RAG and AI Engineering"
 series_order: 8
+update_note: |
+  - Corrected the source of the 14 failure modes: Cemri et al., NeurIPS 2025.
+  - Updated A2A (v1.0, now under the Linux Foundation), MCP adoption figures and Claude model IDs.
 ---
 
 
@@ -19,7 +22,7 @@ series_order: 8
 
 ## The Infrastructure Problem Underneath the Agent Problem
 
-Multi-agent systems hit production in 2026 in a way they hadn't before. Google's Agent-to-Agent protocol reached 50+ partners, and Anthropic's Model Context Protocol hit 97 million monthly SDK downloads. Research that cited multi-agent architectures as experimental now has production case studies behind it. The architecture has matured from "interesting research direction" to "real engineering pattern with a known set of failure modes."
+Multi-agent systems hit production in 2026 in a way they hadn't before. The Agent2Agent (A2A) protocol, created by Google, shipped its first stable v1.0 specification and passed 150 participating organizations, and the Model Context Protocol passed 97 million monthly SDK downloads. Both are now governed under the Linux Foundation rather than by a single vendor. Research that cited multi-agent architectures as experimental now has production case studies behind it. The architecture has matured from "interesting research direction" to "real engineering pattern with a known set of failure modes."
 
 It has also matured into something wildly overused. Most teams reach for multi-agent because the demos look impressive, not because their actual problem benefits from it. The result: complex systems that cost 10x as much, fail in ways nobody can debug, and lose to a well-written single-agent prompt on the actual benchmarks that matter.
 
@@ -53,7 +56,7 @@ Before covering patterns, the most important production heuristic first: the str
 
 Stay with a single agent when:
 
-- **The task fits in one context window.** 200K Claude or 1M Gemini contexts cover most enterprise tasks. Splitting an in-context task across agents adds coordination overhead and context-transfer loss without benefit.
+- **The task fits in one context window.** 1M-token context windows, now standard on current Claude and Gemini models, cover most enterprise tasks. Splitting an in-context task across agents adds coordination overhead and context-transfer loss without benefit.
 - **Latency is tight.** Coordination overhead alone — tool calls, inter-agent message passing, synthesis — adds seconds. If your SLA is under ten seconds, multi-agent is very hard to make work.
 - **Your single-agent baseline isn't tuned yet.** A ReAct loop with tight prompting on a frontier model should be your ceiling check before assuming multi-agent is required. Most teams that jump to multi-agent haven't found their single-agent ceiling.
 - **The work is sequential by nature.** No parallelism, no specialization gain — just orchestration tax on top of the same sequential work.
@@ -71,7 +74,7 @@ Industry surveys put the orchestrator-worker pattern at roughly 70% of productio
 
 A central orchestrator decomposes an incoming task, dispatches subtasks to specialized workers in parallel or sequence, and synthesizes their results. One level of indirection, parallelism across workers, and observability concentrated at the orchestrator's decision points.
 
-```
+```text
 User Request
     │
     ▼
@@ -116,7 +119,7 @@ The four patterns above are coordination *topologies*. The more fundamental desi
 The production implications are significant:
 
 | | Orchestration | Choreography |
-|---|---|---|
+| --- | --- | --- |
 | Workflow logic location | Centralized in orchestrator | Distributed across agents |
 | Observability | Naturally centralized | Requires aggregation across all agents |
 | Failure isolation | Orchestrator owns retry/fallback | Each agent handles its own failures |
@@ -230,7 +233,7 @@ The discipline here: every inter-agent handoff has a named, versioned Pydantic m
 
 ## 6. Failure Isolation — Circuit Breakers and Saga Patterns for Agent Workflows
 
-A 2026 study analyzing five popular multi-agent frameworks across more than 150 tasks identified 14 distinct failure modes across three categories: specification and system design, inter-agent misalignment, and task verification and termination. The conclusion: many failures are structural, not fixable with better prompts.
+A 2025 study (Cemri et al., which introduced the MAST failure taxonomy) analyzing five popular multi-agent frameworks across more than 150 tasks identified 14 distinct failure modes across three categories: specification and system design, inter-agent misalignment, and task verification and termination. The conclusion: many failures are structural, not fixable with better prompts.
 
 Structural failure modes require structural solutions — the same distributed systems patterns applied to service meshes, adapted for agent workflows.
 
@@ -322,12 +325,12 @@ Workflows that cost $0.50 in testing can hit $50,000 per month at 100K execution
 
 ```python
 AGENT_MODEL_TIERS = {
-    "orchestrator":    "claude-sonnet-4-20250514",   # reasoning + decomposition
-    "researcher":      "claude-sonnet-4-20250514",   # synthesis from retrieved context
-    "code_reviewer":   "claude-sonnet-4-20250514",   # quality judgment
-    "classifier":      "claude-haiku-4-5-20251001",  # routing, classification
-    "formatter":       "claude-haiku-4-5-20251001",  # output formatting, validation
-    "summarizer":      "claude-haiku-4-5-20251001",  # compression, dedup
+    "orchestrator":    "claude-sonnet-5-5",          # reasoning + decomposition
+    "researcher":      "claude-sonnet-5-5",          # synthesis from retrieved context
+    "code_reviewer":   "claude-sonnet-5-5",          # quality judgment
+    "classifier":      "claude-haiku-5-5",           # routing, classification
+    "formatter":       "claude-haiku-5-5",           # output formatting, validation
+    "summarizer":      "claude-haiku-5-5",           # compression, dedup
 }
 ```
 
@@ -419,5 +422,4 @@ The $47K infinite-retry incident is not a story about a broken agent. It's a sto
 
 ---
 
-*Further Reading: Anthropic — Building Effective Agents (2024), Google — Agent-to-Agent Protocol Specification (A2A v1.0, 2026), LangGraph — Stateful Multi-Agent Workflows Documentation, Liu et al. — Why Do Multi-Agent LLM Systems Fail? (arXiv, 2024), Braintrust — Production AI Agent Failure Modes Research (2026)*
-
+*Further Reading: Anthropic — Building Effective Agents (2024), A2A Project (Linux Foundation) — Agent2Agent Protocol Specification (v1.0, 2026), LangGraph — Stateful Multi-Agent Workflows Documentation, Cemri et al. — Why Do Multi-Agent LLM Systems Fail? (NeurIPS 2025), Braintrust — Production AI Agent Failure Modes Research (2026)*

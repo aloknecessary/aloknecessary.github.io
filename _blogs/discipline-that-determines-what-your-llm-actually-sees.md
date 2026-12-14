@@ -1,7 +1,7 @@
 ---
 title: "Context Engineering: The Discipline That Determines What Your LLM Actually Sees"
 date: 2026-06-23
-last_modified_at: 2026-06-23
+last_modified_at: 2026-12-14T14:35:43+05:30
 author: Alok Ranjan Daftuar
 description: "The emerging engineering discipline between retrieval and generation — context window budgeting, memory architecture, structured injection patterns, conversation compression, and the systematic failures that happen when context assembly is treated as an afterthought."
 excerpt: "Prompt engineering asks how to phrase an instruction. Context engineering asks what information the model needs, in what form, in what order, and how much of it. This post covers token budgeting, four-type memory architecture, structured injection patterns, conversation compression, lost-in-the-middle mitigation, contradiction detection, and testing context assembly as a first-class system."
@@ -12,6 +12,9 @@ categories:
 tags: [ai, llm, context-engineering, rag, prompt-engineering, memory, architecture, production, observability, patterns]
 series: "RAG and AI Engineering"
 series_order: 5
+update_note: |
+  - Budget example updated for 1M-token context windows.
+  - Corrected the tokenizer note: `cl100k_base` is OpenAI's, so it is only an estimate for other models.
 ---
 
 {% raw %}
@@ -115,9 +118,9 @@ class ContextBudget:
         fixed = self.system_prompt_tokens + self.output_reserve_tokens + self.safety_margin_tokens
         return self.total_tokens - fixed
 
-# Claude Sonnet, 200K window → ~197K available for dynamic content.
+# Claude Sonnet, 1M window → ~997K available for dynamic content (a 200K model: ~197K).
 # Don't spend it all — see Section 6 on positional degradation.
-BUDGET = ContextBudget(total_tokens=200_000, system_prompt_tokens=800,
+BUDGET = ContextBudget(total_tokens=1_000_000, system_prompt_tokens=800,
                         output_reserve_tokens=1_500, safety_margin_tokens=500)
 ```
 
@@ -130,7 +133,7 @@ Estimate tokens *before* assembly, not after. Assembling the full context and tr
 ```python
 import tiktoken
 
-_encoder = tiktoken.get_encoding("cl100k_base")  # covers Claude and GPT-4 family
+_encoder = tiktoken.get_encoding("cl100k_base")  # OpenAI tokenizer: an estimate for other models
 
 def estimate_tokens(text: str) -> int:
     return len(_encoder.encode(text))
@@ -422,7 +425,7 @@ async def compress_old_turns(
     ])
 
     response = client.messages.create(
-        model="claude-haiku-4-5-20251001",   # Haiku — this is compression, not reasoning
+        model="claude-haiku-5-5",   # Haiku — this is compression, not reasoning
         max_tokens=300,
         messages=[{
             "role": "user",
@@ -470,7 +473,7 @@ Document: {document_text}"""
 async def filter_chunks_by_relevance(query: str, chunks: list[dict], min_score: int = 3) -> list[dict]:
     async def score_chunk(chunk: dict) -> tuple[dict, int]:
         response = client.messages.create(
-            model="claude-haiku-4-5-20251001",   # cheap classification, not reasoning
+            model="claude-haiku-5-5",   # cheap classification, not reasoning
             max_tokens=5,
             messages=[{"role": "user", "content": RELEVANCE_FILTER_PROMPT.format(
                 question=query, document_text=chunk["text"][:500])}]
@@ -514,7 +517,7 @@ async def detect_and_resolve_contradictions(chunks: list[dict]) -> list[dict]:
         for i, c in enumerate(chunks)
     )
     response = client.messages.create(
-        model="claude-haiku-4-5-20251001", max_tokens=400,
+        model="claude-haiku-5-5", max_tokens=400,
         messages=[{"role": "user", "content": CONTRADICTION_DETECTION_PROMPT.format(chunks_text=chunks_text)}]
     )
     result = json.loads(response.content[0].text.strip())

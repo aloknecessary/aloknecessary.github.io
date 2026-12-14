@@ -1,6 +1,6 @@
 ---
 title: "Consumer Lag, Backpressure and KEDA Autoscaling"
-published: false
+published: true
 description: CPU is the wrong autoscaling signal for message consumers — lag is what your users actually feel, and KEDA is how you act on it.
 tags: kubernetes, kafka, event-driven, devops
 canonical_url: https://aloknecessary.in/blogs/consumer-lag-backpressure-and-keda-autoscaling/

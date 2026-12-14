@@ -1,9 +1,9 @@
 ---
 title: "Site-to-Site VPN vs Direct Connect: Hybrid Connectivity Is a Choice of Kind, Not Speed"
-published: false
+published: true
 description: VPN and Direct Connect differ in kind — one is encrypted IPsec over the internet, the other is a private dedicated circuit with no encryption by default. The choice follows from that difference.
 tags: aws, networking, cloud, devops
-canonical_url: https://aloknecessary.in/blogs/site-to-site-vpn-vs-direct-connect-hybrid-connectivity/?utm_source=devto&utm_medium=referral&utm_campaign=blog_syndication&utm_content=site-to-site-vpn-vs-direct-connect-hybrid-connectivity
+canonical_url: https://aloknecessary.in/blogs/site-to-site-vpn-vs-direct-connect-hybrid-connectivity/
 cover_image:
 cover_image_prompt: >
   A dark, cinematic tech illustration of two parallel data paths converging into a cloud hub — one path glowing with encrypted tunnel segments over a public internet grid, the other a clean dedicated fiber line bypassing the noise entirely. The two paths merge at a central transit node. No humans, no hands, no text. Deep dark background (#0d1117), neon accent colors (electric blue, violet, soft cyan). Wide banner format, 16:9 aspect ratio. Flat-meets-glow aesthetic, suitable for a technical blog header.

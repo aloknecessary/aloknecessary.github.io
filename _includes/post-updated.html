@@ -1,0 +1,34 @@
+{% comment %}
+  Post "last updated" signal, used by blog.html in two places:
+  part=date inside the p.meta line, and part=note right after it
+  (a block-level details element cannot sit inside a p; part=note
+  also loads post-updated.css).
+  The note shows whenever update_note has text (markdown allowed), and
+  its summary carries the update date. The Updated: label shows only
+  when there is no note and last_modified_at is more than 30 days
+  (2592000 s) after date, so each post shows its update date once.
+  Jekyll 3.10-safe: both values may be a Date, a Time or a string; the
+  date filter handles all three and plus: 0 forces a numeric comparison.
+  strip turns a missing or blank update_note into "".
+{% endcomment %}
+{%- assign pu_note = page.update_note | strip -%}
+{%- assign pu_show_date = false -%}
+{%- if pu_note == "" and page.date and page.last_modified_at -%}
+  {%- assign pu_pub = page.date | date: "%s" | plus: 0 -%}
+  {%- assign pu_mod = page.last_modified_at | date: "%s" | plus: 0 -%}
+  {%- assign pu_gap = pu_mod | minus: pu_pub -%}
+  {%- if pu_gap > 2592000 -%}{%- assign pu_show_date = true -%}{%- endif -%}
+{%- endif -%}
+{%- if include.part == "date" -%}
+  {%- if pu_show_date -%}
+<span class="meta-updated">Updated: <time datetime="{{ page.last_modified_at | date_to_xmlschema }}">{{ page.last_modified_at | date: "%B %d, %Y" }}</time></span>
+  {%- endif -%}
+{%- elsif include.part == "note" -%}
+<link rel="stylesheet" href="{{ '/assets/css/post-updated.css' | relative_url }}">
+  {%- if pu_note != "" %}
+<details class="update-note">
+  <summary>What changed{% if page.last_modified_at %} <span class="update-note-date">· <time datetime="{{ page.last_modified_at | date_to_xmlschema }}">{{ page.last_modified_at | date: "%b %d, %Y" }}</time></span>{% endif %}</summary>
+  <div class="update-note-body">{{ page.update_note | markdownify }}</div>
+</details>
+  {%- endif -%}
+{%- endif -%}
