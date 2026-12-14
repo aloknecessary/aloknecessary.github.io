@@ -3,7 +3,7 @@ title: "BM25 vs. Vector Search: Choosing the Right Retrieval Strategy for Produc
 date: 2026-03-31
 last_modified_at: 2026-12-14T14:35:43+05:30
 author: Alok Ranjan Daftuar
-description: "BM25 vs vector search in production: where each wins and fails, hybrid retrieval with RRF, cross-encoder re-ranking, and a decision framework for RAG."
+description: "A production-focused comparison of BM25 and vector search — when each wins, where each fails, hybrid retrieval with RRF, re-ranking strategies, chunking pitfalls, and a decision framework for RAG and search systems."
 excerpt: "Keyword relevance or semantic understanding — the answer is rarely one or the other. This deep dive covers BM25 mechanics, vector search with embeddings, hybrid retrieval via Reciprocal Rank Fusion, re-ranking with cross-encoders, chunking strategies, and the architecture mistakes teams make when building search and RAG pipelines."
 keywords: "BM25 vs vector search, hybrid search, RAG retrieval, embedding models, reciprocal rank fusion, search architecture, information retrieval"
 twitter_card: summary_large_image

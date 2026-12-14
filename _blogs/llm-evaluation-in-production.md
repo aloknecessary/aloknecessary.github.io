@@ -3,7 +3,7 @@ title: "LLM Evaluation in Production: Building the Eval Pipeline That Runs on Ev
 date: 2026-06-11
 last_modified_at: 2026-12-14T14:35:43+05:30
 author: Alok Ranjan Daftuar
-description: "Build an LLM eval pipeline that runs on every deploy: faithfulness, answer relevance, LLM-as-Judge calibration, RAGAS, golden datasets and CI regression gates."
+description: "A production engineering guide to LLM evaluation — faithfulness scoring, answer relevance, hallucination detection, LLM-as-Judge patterns, golden dataset management, RAGAS integration, and wiring it all into a CI/CD pipeline that catches quality regressions before they reach users."
 excerpt: "Everyone ships the RAG system. Almost nobody ships the eval system that tells them when the RAG system starts lying. This post covers the four metrics that matter, LLM-as-Judge calibration, RAGAS integration, golden dataset management, GitHub Actions eval pipeline, and production sampling for continuous quality monitoring."
 keywords: "LLM evaluation, RAG evaluation, RAGAS, faithfulness, hallucination detection, LLM-as-Judge, golden dataset, CI/CD eval pipeline, answer relevance, production AI"
 twitter_card: summary_large_image

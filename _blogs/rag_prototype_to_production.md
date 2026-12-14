@@ -3,7 +3,7 @@ title: "Building Reliable RAG Pipelines: From Prototype to Production"
 date: 2026-06-04
 last_modified_at: 2026-12-14T14:35:43+05:30
 author: Alok Ranjan Daftuar
-description: "RAG from prototype to production: chunking, hybrid retrieval with RRF, re-ranking, context assembly, retrieval evaluation, observability and failure handling."
+description: "A production engineering guide to RAG pipelines — chunking strategies, hybrid retrieval with RRF, re-ranking, context assembly, prompt grounding, retrieval evaluation, observability, and the failure handling that separates a demo from a system."
 excerpt: "Most teams get RAG working in a notebook over a weekend. Very few get it working reliably in production. This post covers the full pipeline — chunking strategy, hybrid retrieval, re-ranking, context assembly, prompt construction, retrieval evaluation, production observability, and graceful degradation."
 keywords: "RAG pipeline, retrieval augmented generation, vector search, hybrid retrieval, chunking strategy, LLM production, re-ranking, context assembly, AI engineering, observability"
 twitter_card: summary_large_image

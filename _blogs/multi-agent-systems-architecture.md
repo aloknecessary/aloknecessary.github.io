@@ -3,7 +3,7 @@ title: "Multi-Agent Systems Architecture: Patterns, Pitfalls, and Production Rea
 date: 2026-08-10
 last_modified_at: 2026-12-14T14:35:43+05:30
 author: Alok Ranjan Daftuar
-description: "Multi-agent systems in production: orchestration vs. choreography, coordination patterns and failure modes, state, MCP and A2A, cost controls, observability."
+description: "A systems architect's guide to multi-agent production design — orchestration vs. choreography, the four coordination patterns and their failure modes, state persistence, inter-agent protocols, cost controls, and the observability discipline that separates systems that survive production from systems that look fine until the cloud bill arrives."
 excerpt: "An agent stuck in an infinite retry loop doesn't show up in your error rate — it shows up in your AWS bill. This post covers the four coordination patterns, orchestration vs choreography, state persistence, inter-agent contracts (MCP/A2A), failure isolation with circuit breakers and sagas, cost controls, and the observability that detects 'wrong' as distinct from 'down.'"
 keywords: "multi-agent systems, agent orchestration, MCP, A2A protocol, LLM agents, agent coordination, production AI, circuit breaker, workflow state, agent observability"
 twitter_card: summary_large_image

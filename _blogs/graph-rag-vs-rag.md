@@ -3,7 +3,7 @@ title: "GraphRAG vs. RAG: When Knowledge Graphs Earn Their Complexity"
 date: 2026-06-29
 last_modified_at: 2026-12-14T14:35:43+05:30
 author: Alok Ranjan Daftuar
-description: "When GraphRAG earns its cost over vector and BM25 retrieval: benchmark evidence by query type, how indexing costs fell, and a decision framework."
+description: "An architect's guide to GraphRAG — what it actually adds over flat retrieval, benchmark evidence for when it helps, how 2026 implementations solved the cost problem, and a decision framework for choosing between BM25, vector search, and graph-based retrieval."
 excerpt: "Vector search tells you which chunks are similar to your query. GraphRAG tells you how entities in your corpus relate to each other. This post covers when that distinction matters, the benchmark evidence, how the 2024 cost problem got solved, and a decision framework for choosing between flat retrieval and graph retrieval."
 keywords: "GraphRAG, knowledge graph, graph retrieval, RAG, vector search, multi-hop retrieval, entity extraction, knowledge graph construction, Neo4j, graph traversal"
 twitter_card: summary_large_image

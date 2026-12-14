@@ -3,7 +3,7 @@ title: "Embedding Model Selection for Production: The Decision Nobody Documents"
 date: 2026-07-17
 last_modified_at: 2026-12-14T14:35:43+05:30
 author: Alok Ranjan Daftuar
-description: "Choosing an embedding model for production: MTEB versus your own benchmarks, Matryoshka dimensions, cost at scale, re-embedding migrations and fine-tuning."
+description: "A production decision framework for choosing embedding models — MTEB and domain benchmarking methodology, dimensionality and Matryoshka trade-offs, cost modeling at corpus scale, the re-embedding migration problem, and when fine-tuned domain embeddings beat general-purpose ones."
 excerpt: "Every RAG architecture diagram has a box labeled 'embed.' Almost nobody documents how that box's contents got chosen, and almost everybody regrets the choice within eighteen months. This post is the decision framework that choice deserves."
 keywords: "embedding models, MTEB, matryoshka, vector search, RAG, retrieval, dimensionality, fine-tuning, re-embedding, production, cost optimization"
 twitter_card: summary_large_image
