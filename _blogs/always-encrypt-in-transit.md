@@ -9,7 +9,7 @@ keywords: "TLS, encryption in transit, Kubernetes, cert-manager, mTLS, certifica
 twitter_card: "summary_large_image"
 categories:
   - security
-tags: [tls, security, kubernetes, cert-manager, mtls, certificates, cloud-security, architecture, production, trade-offs, cloud-native]
+tags: [tls, security, kubernetes, cert-manager, mtls, certificates, cloud-security, production, trade-offs, cloud-native]
 series: "Cloud Defaults Reconsidered"
 series_order: 5
 ---

@@ -9,7 +9,7 @@ keywords: "service mesh, kubernetes, istio, linkerd, cilium, mtls, envoy, sideca
 twitter_card: summary_large_image
 categories:
   - cloud
-tags: [kubernetes, service-mesh, istio, linkerd, cilium, mtls, architecture, cloud-native, devops, production, trade-offs]
+tags: [kubernetes, service-mesh, istio, linkerd, cilium, mtls, cloud-native, devops, production, trade-offs]
 
 series: "Cloud Defaults Reconsidered"
 series_order: 3

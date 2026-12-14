@@ -9,7 +9,7 @@ keywords: "kubernetes, cloud-native, modernisation, strangler-fig, stateless, au
 twitter_card: "summary_large_image"
 categories:
   - cloud
-tags: [kubernetes, cloud, architecture, modernisation, container-architecture, cloud-native, azure, aws, devops, production, strangler-fig]
+tags: [kubernetes, cloud, modernisation, container-architecture, cloud-native, azure, aws, devops, production, strangler-fig]
 series: "Cloud Architecture"
 series_order: 3
 ---

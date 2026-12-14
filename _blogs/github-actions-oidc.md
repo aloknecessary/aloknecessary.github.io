@@ -9,7 +9,7 @@ keywords: "github actions oidc, aws oidc, azure federated credentials, ci/cd sec
 categories:
   - devops
   - security
-tags: [github-actions, oidc, aws, azure, security, ci-cd, devops, iam, authentication, secrets-management, production]
+tags: [github-actions, oidc, aws, azure, security, ci-cd, devops, iam, authentication, secrets-management]
 series: "DevOps & Platform Engineering"
 series_order: 6
 ---
