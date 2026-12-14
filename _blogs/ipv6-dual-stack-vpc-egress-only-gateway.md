@@ -1,7 +1,7 @@
 ---
 title: "IPv6 in AWS: Dual-Stack VPCs, Egress-Only Gateways, and What Doesn't Carry Over from IPv4"
-date: 2026-11-26
-last_modified_at: 2026-11-24T11:17:10+05:30
+date: 2026-12-18
+last_modified_at: 2026-12-18T11:17:10+05:30
 author: Alok Ranjan Daftuar
 description: "IPv6 in a VPC isn't IPv4 with longer addresses â€” there's no NAT, no private range by default, and exposure is purely a question of routes and filters. This post covers dual-stack addressing, egress-only gateways, filtering for both address families, and a rollout order that limits risk."
 excerpt: "IPv6 in a VPC isn't IPv4 with longer addresses. There's no NAT, no private range by default, and no public-IP switch to flip. Exposure becomes purely a question of routes and filters, which is a better model, and an unforgiving one if you carry IPv4 habits across."
