@@ -1,9 +1,9 @@
 ---
 title: "LLM Evaluation in Production: Building the Eval Pipeline That Runs on Every Deploy"
 date: 2026-06-11
-last_modified_at: 2026-06-11
+last_modified_at: 2026-12-14T14:35:43+05:30
 author: Alok Ranjan Daftuar
-description: "A production engineering guide to LLM evaluation — faithfulness scoring, answer relevance, hallucination detection, LLM-as-Judge patterns, golden dataset management, RAGAS integration, and wiring it all into a CI/CD pipeline that catches quality regressions before they reach users."
+description: "Build an LLM eval pipeline that runs on every deploy: faithfulness, answer relevance, LLM-as-Judge calibration, RAGAS, golden datasets and CI regression gates."
 excerpt: "Everyone ships the RAG system. Almost nobody ships the eval system that tells them when the RAG system starts lying. This post covers the four metrics that matter, LLM-as-Judge calibration, RAGAS integration, golden dataset management, GitHub Actions eval pipeline, and production sampling for continuous quality monitoring."
 keywords: "LLM evaluation, RAG evaluation, RAGAS, faithfulness, hallucination detection, LLM-as-Judge, golden dataset, CI/CD eval pipeline, answer relevance, production AI"
 twitter_card: summary_large_image
@@ -91,11 +91,13 @@ This is your primary hallucination guard. A faithfulness score of 1.0 means ever
 Faithfulness is query-independent — it does not require knowing the "correct" answer. It only requires the context and the response. This makes it practical for large-scale production evaluation where ground truth answers are expensive to maintain.
 
 ```python
-from ragas.metrics import faithfulness
-from ragas import evaluate
-from datasets import Dataset
+import asyncio
+from statistics import mean
 
-def evaluate_faithfulness(
+# faithfulness, answer_relevancy, context_precision and answer_correctness are
+# RAGAS metric objects configured with a judge LLM — see Section 4 for the setup.
+
+async def evaluate_faithfulness(
     questions: list[str],
     contexts: list[list[str]],
     answers: list[str]
@@ -104,14 +106,11 @@ def evaluate_faithfulness(
     Compute faithfulness score across a batch of question-context-answer triples.
     Returns mean faithfulness score in [0, 1].
     """
-    data = {
-        "question": questions,
-        "contexts": contexts,
-        "answer": answers,
-    }
-    dataset = Dataset.from_dict(data)
-    result = evaluate(dataset, metrics=[faithfulness])
-    return result["faithfulness"]
+    results = await asyncio.gather(*(
+        faithfulness.ascore(user_input=q, response=a, retrieved_contexts=c)
+        for q, c, a in zip(questions, contexts, answers)
+    ))
+    return mean(r.value for r in results)
 ```
 
 ### Answer Relevance
@@ -123,21 +122,16 @@ A response can be fully faithful to the context — every claim grounded — and
 Answer relevance is computed without reference to the ground truth answer, which makes it suitable for online evaluation against real user queries.
 
 ```python
-from ragas.metrics import answer_relevancy
-
-def evaluate_answer_relevance(
+async def evaluate_answer_relevance(
     questions: list[str],
-    contexts: list[list[str]],
     answers: list[str]
 ) -> float:
-    data = {
-        "question": questions,
-        "contexts": contexts,
-        "answer": answers,
-    }
-    dataset = Dataset.from_dict(data)
-    result = evaluate(dataset, metrics=[answer_relevancy])
-    return result["answer_relevancy"]
+    # Answer relevancy scores the response against the question only — no context needed
+    results = await asyncio.gather(*(
+        answer_relevancy.ascore(user_input=q, response=a)
+        for q, a in zip(questions, answers)
+    ))
+    return mean(r.value for r in results)
 ```
 
 ### Context Precision
@@ -149,23 +143,17 @@ Low context precision means you are filling the context window with noise. Even 
 Context precision requires ground truth — you need to know which chunks *should* have been relevant. This is why it belongs in your offline eval pipeline (against a golden dataset) rather than online production scoring.
 
 ```python
-from ragas.metrics import context_precision
-
-def evaluate_context_precision(
+async def evaluate_context_precision(
     questions: list[str],
     contexts: list[list[str]],
-    answers: list[str],
     ground_truths: list[str]
 ) -> float:
-    data = {
-        "question": questions,
-        "contexts": contexts,
-        "answer": answers,
-        "ground_truth": ground_truths,
-    }
-    dataset = Dataset.from_dict(data)
-    result = evaluate(dataset, metrics=[context_precision])
-    return result["context_precision"]
+    # Each retrieved chunk is judged against the reference answer
+    results = await asyncio.gather(*(
+        context_precision.ascore(user_input=q, reference=gt, retrieved_contexts=c)
+        for q, c, gt in zip(questions, contexts, ground_truths)
+    ))
+    return mean(r.value for r in results)
 ```
 
 ### Answer Correctness
@@ -175,23 +163,16 @@ def evaluate_context_precision(
 This is the closest metric to "is the system giving right answers?" — but it is also the most expensive, because it requires curated ground truth answers for every query in your eval set. Do not attempt to use answer correctness as your primary production metric; it belongs in your pre-deploy regression suite against a fixed golden dataset.
 
 ```python
-from ragas.metrics import answer_correctness
-
-def evaluate_answer_correctness(
+async def evaluate_answer_correctness(
     questions: list[str],
-    contexts: list[list[str]],
     answers: list[str],
     ground_truths: list[str]
 ) -> float:
-    data = {
-        "question": questions,
-        "contexts": contexts,
-        "answer": answers,
-        "ground_truth": ground_truths,
-    }
-    dataset = Dataset.from_dict(data)
-    result = evaluate(dataset, metrics=[answer_correctness])
-    return result["answer_correctness"]
+    results = await asyncio.gather(*(
+        answer_correctness.ascore(user_input=q, response=a, reference=gt)
+        for q, a, gt in zip(questions, answers, ground_truths)
+    ))
+    return mean(r.value for r in results)
 ```
 
 ### The Metric Selection Matrix
@@ -249,7 +230,7 @@ def judge_faithfulness(context: str, answer: str) -> dict:
     )
 
     response = client.messages.create(
-        model="claude-sonnet-4-20250514",
+        model="claude-sonnet-5-5",
         max_tokens=1000,
         messages=[{"role": "user", "content": prompt}]
     )
@@ -269,14 +250,18 @@ def judge_faithfulness(context: str, answer: str) -> dict:
 
 **Verbosity bias.** Judge LLMs consistently rate longer, more detailed answers higher — even when the shorter answer is more accurate. Explicitly instruct the judge to evaluate *accuracy*, not *completeness*, and provide examples of high-scoring short answers.
 
-**Self-preference.** If you use Claude to judge output produced by Claude, the judge will systematically prefer its own generation style. For high-stakes eval, use a different model family as judge than the one producing answers. Claude judging GPT-4o output, or vice versa, produces less biased scores.
+**Self-preference.** If you use Claude to judge output produced by Claude, the judge will systematically prefer its own generation style. For high-stakes eval, use a different model family as judge than the one producing answers. Claude judging GPT output, or vice versa, produces less biased scores.
 
 **Calibration drift.** Judge scoring is not absolute — it reflects the judge model's current behavior. If Anthropic or OpenAI updates the judge model, your score baselines shift even if your RAG system did not change. Pin your judge model to a specific version and treat model upgrades as a baseline reset event.
 
 ```python
-# Always pin the judge model version. Never use an alias like "claude-sonnet-latest".
-JUDGE_MODEL = "claude-sonnet-4-20250514"  # pinned — update intentionally, not automatically
+# Always pin the judge model to a fixed snapshot, never to a moving alias.
+# Current Claude IDs such as "claude-sonnet-5-5" are pinned snapshots; check your
+# provider's model docs, because older models used dated IDs with separate aliases.
+JUDGE_MODEL = "claude-sonnet-5-5"  # pinned — update intentionally, not automatically
 ```
+
+Pinning has a second consequence: providers retire old snapshots on a published schedule. A judge pinned to a retired model stops working entirely, so track your provider's deprecation dates and schedule the baseline reset described in Section 8 before the retirement date, not after.
 
 ### Calibrating Against Human Labels
 
@@ -306,43 +291,52 @@ def calibrate_judge(
 
 RAGAS (Retrieval Augmented Generation Assessment) is the most mature open-source framework for RAG evaluation. It implements faithfulness, answer relevance, context precision, context recall, and answer correctness — all using LLM-as-Judge under the hood — with a clean interface that integrates directly into Python pipelines.
 
+> **Version note:** the examples use RAGAS's collections-based metrics API (`ragas.metrics.collections`, configured with `llm_factory`). Older tutorials pass lowercase metric objects and a HuggingFace `Dataset` to `evaluate()`; that pattern is deprecated and no longer matches the library. RAGAS has changed its API between minor releases, so pin the exact version in `requirements-eval.txt`.
+
 ### Installation and Configuration
 
 ```bash
-pip install ragas langchain-anthropic
+pip install ragas anthropic openai
 ```
 
 ```python
-from ragas import evaluate
-from ragas.metrics import (
-    faithfulness,
-    answer_relevancy,
-    context_precision,
-    answer_correctness,
-)
-from langchain_anthropic import ChatAnthropic
-from ragas.llms import LangchainLLMWrapper
-
-# Configure RAGAS to use Claude as the judge model
-judge_llm = LangchainLLMWrapper(
-    ChatAnthropic(
-        model="claude-sonnet-4-20250514",
-        anthropic_api_key=os.environ["ANTHROPIC_API_KEY"]
-    )
+import os
+from anthropic import AsyncAnthropic
+from openai import AsyncOpenAI
+from ragas.llms import llm_factory
+from ragas.embeddings.base import embedding_factory
+from ragas.metrics.collections import (
+    Faithfulness,
+    AnswerRelevancy,
+    ContextPrecision,
+    AnswerCorrectness,
 )
 
-# Apply to all metrics
-for metric in [faithfulness, answer_relevancy, context_precision, answer_correctness]:
-    metric.llm = judge_llm
+# Claude as the judge model, pinned (see Section 3)
+judge_llm = llm_factory(
+    JUDGE_MODEL,
+    provider="anthropic",
+    client=AsyncAnthropic(api_key=os.environ["ANTHROPIC_API_KEY"]),
+)
+
+# AnswerRelevancy and AnswerCorrectness also compare embeddings
+embeddings = embedding_factory(
+    "openai", model="text-embedding-3-small", client=AsyncOpenAI()
+)
+
+faithfulness = Faithfulness(llm=judge_llm)
+answer_relevancy = AnswerRelevancy(llm=judge_llm, embeddings=embeddings)
+context_precision = ContextPrecision(llm=judge_llm)
+answer_correctness = AnswerCorrectness(llm=judge_llm, embeddings=embeddings)
 ```
 
 ### Running a Full Evaluation Batch
 
 ```python
-from datasets import Dataset
-import pandas as pd
+import asyncio
+from statistics import mean
 
-def run_ragas_evaluation(eval_records: list[dict]) -> dict:
+async def run_ragas_evaluation(eval_records: list[dict]) -> dict:
     """
     eval_records: list of dicts with keys:
         - question (str)
@@ -350,24 +344,30 @@ def run_ragas_evaluation(eval_records: list[dict]) -> dict:
         - answer (str)           — the LLM's generated response
         - ground_truth (str)     — the reference answer (for offline metrics)
     """
-    dataset = Dataset.from_list(eval_records)
+    async def score_record(r: dict) -> dict:
+        f, ar, cp, ac = await asyncio.gather(
+            faithfulness.ascore(
+                user_input=r["question"], response=r["answer"],
+                retrieved_contexts=r["contexts"]),
+            answer_relevancy.ascore(
+                user_input=r["question"], response=r["answer"]),
+            context_precision.ascore(
+                user_input=r["question"], reference=r["ground_truth"],
+                retrieved_contexts=r["contexts"]),
+            answer_correctness.ascore(
+                user_input=r["question"], response=r["answer"],
+                reference=r["ground_truth"]),
+        )
+        return {
+            "faithfulness": f.value,
+            "answer_relevancy": ar.value,
+            "context_precision": cp.value,
+            "answer_correctness": ac.value,
+        }
 
-    results = evaluate(
-        dataset,
-        metrics=[
-            faithfulness,
-            answer_relevancy,
-            context_precision,
-            answer_correctness,
-        ]
-    )
-
-    scores = {
-        "faithfulness": results["faithfulness"],
-        "answer_relevancy": results["answer_relevancy"],
-        "context_precision": results["context_precision"],
-        "answer_correctness": results["answer_correctness"],
-    }
+    # Cap concurrency in real runs (e.g. an asyncio.Semaphore) to stay under judge rate limits
+    per_record = await asyncio.gather(*(score_record(r) for r in eval_records))
+    scores = {metric: mean(s[metric] for s in per_record) for metric in per_record[0]}
 
     print(f"Faithfulness:       {scores['faithfulness']:.3f}")
     print(f"Answer Relevancy:   {scores['answer_relevancy']:.3f}")
@@ -471,7 +471,7 @@ async def generate_eval_candidates(
     )
 
     response = client.messages.create(
-        model="claude-sonnet-4-20250514",
+        model="claude-sonnet-5-5",
         max_tokens=1000,
         messages=[{"role": "user", "content": prompt}]
     )
@@ -532,10 +532,10 @@ jobs:
     timeout-minutes: 30        # eval pipelines must be time-boxed
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.12'
 
@@ -563,7 +563,7 @@ jobs:
             --output eval/results/scores-${{ github.event.pull_request.number }}.json
 
       - name: Check thresholds and post PR comment
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const fs = require('fs');
@@ -602,7 +602,7 @@ jobs:
             }
 
       - name: Upload eval artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: eval-results-pr-${{ github.event.pull_request.number }}
@@ -792,7 +792,7 @@ async def run_eval_with_timeout(
 ) -> dict:
     try:
         return await asyncio.wait_for(
-            run_ragas_evaluation_async(eval_records),
+            run_ragas_evaluation(eval_records),
             timeout=timeout_seconds
         )
     except asyncio.TimeoutError:

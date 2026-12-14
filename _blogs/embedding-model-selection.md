@@ -1,16 +1,15 @@
 ---
 title: "Embedding Model Selection for Production: The Decision Nobody Documents"
 date: 2026-07-17
-last_modified_at: 2026-07-17
+last_modified_at: 2026-12-14T14:35:43+05:30
 author: Alok Ranjan Daftuar
-description: "A production decision framework for choosing embedding models — MTEB and domain benchmarking methodology, dimensionality and Matryoshka trade-offs, cost modeling at corpus scale, the re-embedding migration problem, and when fine-tuned domain embeddings beat general-purpose ones."
+description: "Choosing an embedding model for production: MTEB versus your own benchmarks, Matryoshka dimensions, cost at scale, re-embedding migrations and fine-tuning."
 excerpt: "Every RAG architecture diagram has a box labeled 'embed.' Almost nobody documents how that box's contents got chosen, and almost everybody regrets the choice within eighteen months. This post is the decision framework that choice deserves."
 keywords: "embedding models, MTEB, matryoshka, vector search, RAG, retrieval, dimensionality, fine-tuning, re-embedding, production, cost optimization"
 twitter_card: summary_large_image
 categories:
   - ai-engineering
 tags: [ai, rag, embeddings, llm, retrieval, architecture, production, cost-optimization, patterns, mteb]
-
 series: "RAG and AI Engineering"
 series_order: 7
 ---
@@ -23,7 +22,7 @@ Go back through the [BM25 vs. Vector Search](/blogs/bm25_vs_vector_search/) post
 
 This is a mistake with a long fuse. Retrieval quality is bounded by embedding quality — a perfectly tuned chunking strategy, re-ranker, and hybrid RRF pipeline cannot retrieve a document whose embedding never placed it near the query in vector space to begin with. And the cost of getting this choice wrong is not a quick fix later. Changing embedding models means re-embedding your entire corpus, because vectors from different models are not compatible — a query embedded with one model cannot be meaningfully compared against documents embedded with another. For a corpus of meaningful size, that re-indexing is not a config change. It is a migration project, with its own downtime risk, its own cost, and its own chance of going wrong.
 
-The market has also gotten considerably harder to navigate since the early days of `text-embedding-ada-002` as the default choice. 2026's landscape includes Voyage AI's MoE-based Voyage 4 family, Cohere's embed-v4 with 256-language support, BGE-M3's dense-sparse-multivector hybrid output, and a long tail of strong open-source options — each with different cost structures, different dimensionality trade-offs, and different domain strengths. Generic MTEB leaderboard rankings are a reasonable starting filter, but they routinely fail to predict performance on your actual corpus, because MTEB measures broad, averaged retrieval performance, not your specific documents, your specific query patterns, or your specific domain vocabulary.
+The market has also gotten considerably harder to navigate since the early days of `text-embedding-ada-002` as the default choice. 2026's landscape includes Voyage AI's Voyage 4 family (with a mixture-of-experts oyage-4-large and one embedding space shared across the series), Cohere's embed-v4 with support for 100+ languages, BGE-M3's dense-sparse-multivector hybrid output, and a long tail of strong open-source options — each with different cost structures, different dimensionality trade-offs, and different domain strengths. Generic MTEB leaderboard rankings are a reasonable starting filter, but they routinely fail to predict performance on your actual corpus, because MTEB measures broad, averaged retrieval performance, not your specific documents, your specific query patterns, or your specific domain vocabulary.
 
 This post is a decision framework, not a leaderboard snapshot — leaderboard positions shift every quarter, but the methodology for choosing correctly does not.
 
@@ -195,6 +194,8 @@ def plan_reindex(
 The `dual_write` strategy is the one worth defaulting to: during migration, write embeddings from both the old and new model to separate vector store collections, serve production traffic from the old collection until the new collection's re-indexing is complete and benchmarked against the golden set from Section 2, then cut over in one atomic switch rather than a gradual document-by-document migration that leaves the corpus split across two incompatible embedding spaces mid-flight — a state where retrieval quality is unpredictable because some documents are searchable in the new space and others aren't yet.
 
 Two structural decisions reduce how often you're forced into this migration at all. First, prefer self-hosted open-source models when deprecation risk specifically — not raw quality — is your primary concern; a model you run yourself doesn't get deprecated out from under you on someone else's timeline. Second, when you must depend on a hosted provider, treat that dependency explicitly as a documented risk with an owner and a contingency plan, not an implicit assumption baked into the architecture and forgotten until a deprecation email arrives.
+
+Some providers now soften this within a model family. Voyage's 4 series shares one embedding space across `voyage-4-large`, `voyage-4`, `voyage-4-lite` and the open-weight `voyage-4-nano`, so you can, for example, index with the large model and embed queries with a cheaper one, or move between sizes without re-indexing. Treat that as a reduction in migration cost inside one family, not a guarantee: the next generation will still need the dual-write migration above.
 
 ---
 

@@ -1,9 +1,9 @@
 ---
 title: "Agentic RAG: Designing Self-Correcting Retrieval Loops for Production"
 date: 2026-06-17
-last_modified_at: 2026-06-17
+last_modified_at: 2026-12-14T14:35:43+05:30
 author: Alok Ranjan Daftuar
-description: "A production architecture guide to agentic RAG — query planning, iterative retrieval, reflection agents, tool-call orchestration, routing logic, failure isolation, and the cost and latency trade-offs that determine when agentic loops earn their complexity."
+description: "Agentic RAG in production: query planning, iterative retrieval, reflection, routing, failure isolation, and the cost and latency of self-correcting loops."
 excerpt: "Standard RAG retrieves once and hopes for the best. Agentic RAG retrieves, reflects, decides it was wrong, and tries again. This post covers the full architecture — query planning, iterative retrieval loops, reflection agents, multi-tool orchestration, routing, loop bounding, cost modeling, and the observability that makes agentic systems accountable."
 keywords: "agentic RAG, self-correcting retrieval, reflection agent, query planning, iterative retrieval, tool orchestration, LLM agents, production AI, retrieval loops, RAG architecture"
 twitter_card: summary_large_image
@@ -154,7 +154,7 @@ class QueryPlan:
 
 def plan_query(query: str) -> QueryPlan:
     response = client.messages.create(
-        model="claude-sonnet-4-20250514",
+        model="claude-sonnet-5-5",
         max_tokens=1000,
         messages=[{
             "role": "user",
@@ -216,7 +216,7 @@ def rewrite_query(
     ]))
 
     response = client.messages.create(
-        model="claude-sonnet-4-20250514",
+        model="claude-sonnet-5-5",
         max_tokens=200,
         messages=[{
             "role": "user",
@@ -361,7 +361,7 @@ async def reflect_on_retrieval(
     acc_text = "\n\n".join(f"[Acc {i+1}] {c['text'][:300]}" for i, c in enumerate(accumulated_context[:8]))
 
     response = client.messages.create(
-        model="claude-sonnet-4-20250514", max_tokens=500,
+        model="claude-sonnet-5-5", max_tokens=500,
         messages=[{"role": "user", "content": REFLECTION_PROMPT.format(
             original_query=original_query, current_query=current_query,
             iteration=iteration + 1, max_iterations=max_iterations,
@@ -439,7 +439,7 @@ async def run_tool_orchestrated_retrieval(
 
     for _ in range(max_iterations):
         response = client.messages.create(
-            model="claude-sonnet-4-20250514", max_tokens=1000,
+            model="claude-sonnet-5-5", max_tokens=1000,
             system=system_prompt, tools=RETRIEVAL_TOOLS, messages=messages
         )
 
@@ -506,7 +506,7 @@ Respond ONLY with valid JSON:
 
 async def route_query(query: str) -> dict:
     response = client.messages.create(
-        model="claude-haiku-4-5-20251001",   # Use Haiku for routing — fast and cheap
+        model="claude-haiku-5-5",   # Use Haiku for routing — fast and cheap
         max_tokens=150,
         messages=[{
             "role": "user",
@@ -666,6 +666,8 @@ Before deploying agentic RAG, model the cost and latency impact explicitly. The 
 
 ### Per-Request Cost Model
 
+The absolute figures below are illustrative, at mid-tier list prices. Per-token prices change with every model generation, so recompute them with your provider's current pricing. The ratios between the three cases are what carry over.
+
 ```text
 Single-pass RAG (baseline):
   - 1 embedding call:    ~$0.00002  (text-embedding-3-large, 200-token query)
@@ -687,7 +689,7 @@ Agentic RAG (4 iterations, worst case):
   Total per request:     ~$0.010    (~3-4x single-pass)
 ```
 
-The cost multiplier is manageable if your routing correctly limits the agentic path to the minority of queries that warrant it. If 25% of traffic goes agentic at 2.5x average cost, your total cost increase is ~37% — acceptable. If 75% of traffic goes agentic, costs approximately triple — likely unacceptable without revenue justification.
+The cost multiplier is manageable if your routing correctly limits the agentic path to the minority of queries that warrant it. If 25% of traffic goes agentic at 2.5x average cost, your total cost increase is ~37% — acceptable. If 75% of traffic goes agentic, costs roughly double (about 2.1x) — likely unacceptable without revenue justification, and worse if those queries trend toward the worst case.
 
 ### Latency Budget
 
@@ -720,7 +722,7 @@ async def stream_agentic_response(
     )
 
     with client.messages.stream(
-        model="claude-sonnet-4-20250514",
+        model="claude-sonnet-5-5",
         max_tokens=800,
         messages=[{"role": "user", "content": prompt}]
     ) as stream:

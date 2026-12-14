@@ -1,9 +1,9 @@
 ---
 title: "Building Reliable RAG Pipelines: From Prototype to Production"
 date: 2026-06-04
-last_modified_at: 2026-06-04
+last_modified_at: 2026-12-14T14:35:43+05:30
 author: Alok Ranjan Daftuar
-description: "A production engineering guide to RAG pipelines — chunking strategies, hybrid retrieval with RRF, re-ranking, context assembly, prompt grounding, retrieval evaluation, observability, and the failure handling that separates a demo from a system."
+description: "RAG from prototype to production: chunking, hybrid retrieval with RRF, re-ranking, context assembly, retrieval evaluation, observability and failure handling."
 excerpt: "Most teams get RAG working in a notebook over a weekend. Very few get it working reliably in production. This post covers the full pipeline — chunking strategy, hybrid retrieval, re-ranking, context assembly, prompt construction, retrieval evaluation, production observability, and graceful degradation."
 keywords: "RAG pipeline, retrieval augmented generation, vector search, hybrid retrieval, chunking strategy, LLM production, re-ranking, context assembly, AI engineering, observability"
 twitter_card: summary_large_image
@@ -76,7 +76,7 @@ Document Corpus
       │  system prompt, grounding instructions, context injection
       ▼
 [8] LLM Generation
-      │  claude-sonnet / gpt-4o / gemini-pro
+      │  Claude / GPT / Gemini (pin a model version)
       ▼
 [9] Output Validation
       │  hallucination detection, citation verification, guardrails
@@ -97,9 +97,12 @@ Chunking is the most underrated decision in a RAG pipeline. A poor chunking stra
 **Fixed-size chunking** splits on token count with overlap. Simple, predictable, and wrong at the boundary in ways that are hard to detect. A sentence split across two chunks produces two semantically incomplete embeddings that neither matches a reasonable query well.
 
 ```python
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-splitter = RecursiveCharacterTextSplitter(
+# from_tiktoken_encoder measures chunk_size in tokens.
+# The plain constructor measures characters, which silently gives chunks ~4x smaller.
+splitter = RecursiveCharacterTextSplitter.from_tiktoken_encoder(
+    encoding_name="cl100k_base",
     chunk_size=512,        # tokens per chunk
     chunk_overlap=64,      # overlap to avoid hard boundary cuts
     separators=["\n\n", "\n", ". ", " ", ""]  # prefer paragraph breaks
@@ -108,7 +111,7 @@ splitter = RecursiveCharacterTextSplitter(
 chunks = splitter.split_text(document_text)
 ```
 
-**Semantic chunking** splits on natural boundaries — paragraphs, section headers, sentence groups — preserving coherent units of meaning. Higher quality embeddings, more complex implementation.
+**Semantic chunking** splits on natural boundaries — paragraphs, section headers, sentence groups — preserving coherent units of meaning. Higher quality embeddings, more complex implementation. The example below uses `SemanticChunker` from `langchain-experimental`, a package LangChain is sunsetting, so for a new pipeline treat it as a reference implementation and pin the version or vendor the logic.
 
 ```python
 from langchain_experimental.text_splitter import SemanticChunker
@@ -128,11 +131,12 @@ chunks = semantic_splitter.split_text(document_text)
 ```python
 class HierarchicalChunker:
     def __init__(self, parent_chunk_size=1024, child_chunk_size=256, overlap=32):
-        self.parent_splitter = RecursiveCharacterTextSplitter(
-            chunk_size=parent_chunk_size, chunk_overlap=overlap
+        # Sizes are in tokens (see from_tiktoken_encoder above)
+        self.parent_splitter = RecursiveCharacterTextSplitter.from_tiktoken_encoder(
+            encoding_name="cl100k_base", chunk_size=parent_chunk_size, chunk_overlap=overlap
         )
-        self.child_splitter = RecursiveCharacterTextSplitter(
-            chunk_size=child_chunk_size, chunk_overlap=overlap
+        self.child_splitter = RecursiveCharacterTextSplitter.from_tiktoken_encoder(
+            encoding_name="cl100k_base", chunk_size=child_chunk_size, chunk_overlap=overlap
         )
 
     def chunk(self, document: dict) -> list[dict]:
@@ -187,41 +191,37 @@ As covered in the BM25 vs. Vector Search post, neither retrieval strategy is uni
 ### Hybrid Retrieval with RRF
 
 ```python
-from qdrant_client import QdrantClient
-from qdrant_client.models import SparseVector, NamedVector, NamedSparseVector
+from qdrant_client import AsyncQdrantClient, models
 
-async def hybrid_retrieve(
-    query: str,
-    collection: str,
-    top_k: int = 20,
-    rrf_k: int = 60
-) -> list[dict]:
+qdrant = AsyncQdrantClient(url=QDRANT_URL)
 
-    # Dense retrieval — semantic similarity
-    query_embedding = await embed(query)
-    dense_results = qdrant.search(
+async def hybrid_retrieve(query: str, collection: str, top_k: int = 20):
+    query_embedding = await embed(query)                  # dense: semantic similarity
+    sparse_query = bm25_encoder.encode_queries(query)     # sparse: BM25-style keywords
+
+    # One request: Qdrant runs both prefetches and fuses them with RRF server-side
+    response = await qdrant.query_points(
         collection_name=collection,
-        query_vector=NamedVector(name="dense", vector=query_embedding),
-        limit=top_k
+        prefetch=[
+            models.Prefetch(query=query_embedding, using="dense", limit=top_k),
+            models.Prefetch(
+                query=models.SparseVector(
+                    indices=sparse_query.indices.tolist(),
+                    values=sparse_query.values.tolist(),
+                ),
+                using="sparse",
+                limit=top_k,
+            ),
+        ],
+        query=models.FusionQuery(fusion=models.Fusion.RRF),
+        limit=top_k,
     )
+    return response.points
+```
 
-    # Sparse retrieval — BM25-style keyword matching
-    sparse_query = bm25_encoder.encode_queries(query)
-    sparse_results = qdrant.search(
-        collection_name=collection,
-        query_vector=NamedSparseVector(
-            name="sparse",
-            vector=SparseVector(
-                indices=sparse_query.indices.tolist(),
-                values=sparse_query.values.tolist()
-            )
-        ),
-        limit=top_k
-    )
+Qdrant (through its Query API, since 1.10), Elasticsearch, OpenSearch and Weaviate can all fuse results server-side. If your stack runs the two retrievers separately, the fusion step is small enough to own yourself:
 
-    # Reciprocal Rank Fusion
-    return rrf_merge(dense_results, sparse_results, k=rrf_k)
-
+```python
 def rrf_merge(list_a: list, list_b: list, k: int = 60) -> list[dict]:
     scores = {}
     for rank, result in enumerate(list_a):
@@ -261,11 +261,11 @@ For production at scale, Cohere's Rerank API offloads the cross-encoder inferenc
 ```python
 import cohere
 
-co = cohere.Client(api_key=os.environ["COHERE_API_KEY"])
+co = cohere.ClientV2(api_key=os.environ["COHERE_API_KEY"])
 
 def rerank_with_cohere(query: str, candidates: list[dict], top_n: int = 5) -> list[dict]:
     results = co.rerank(
-        model="rerank-english-v3.0",
+        model="rerank-v5.0-fast",   # or rerank-v5.0-pro for harder, longer documents
         query=query,
         documents=[c["text"] for c in candidates],
         top_n=top_n
@@ -288,11 +288,13 @@ import tiktoken
 
 def assemble_context(
     chunks: list[dict],
-    model: str = "claude-sonnet-4-20250514",
+    model: str = "claude-sonnet-5-5",
     max_context_tokens: int = 6000  # reserve headroom for prompt + response
 ) -> tuple[str, list[dict]]:
 
-    encoder = tiktoken.encoding_for_model("gpt-4")  # approximate for token counting
+    # tiktoken is OpenAI's tokenizer, so this is an approximation for other models.
+    # Keep headroom, or use the provider's token-counting endpoint for exact budgets.
+    encoder = tiktoken.get_encoding("cl100k_base")
     included_chunks = []
     total_tokens = 0
     context_parts = []
@@ -569,4 +571,4 @@ Build the eval set first. Measure Recall@K before you touch the system prompt. F
 
 ---
 
-*Further Reading: Karpukhin et al. — Dense Passage Retrieval for Open-Domain QA (2020), Lewis et al. — Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (2020), Cormack et al. — Reciprocal Rank Fusion (2009), LlamaIndex Documentation — Parent Document Retriever, Anthropic — Prompt Engineering Guide*
+*Further Reading: Karpukhin et al. — Dense Passage Retrieval for Open-Domain QA (2020), Lewis et al. — Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (2020), Cormack et al. — Reciprocal Rank Fusion (2009), LangChain Documentation — ParentDocumentRetriever, LlamaIndex Documentation — Auto Merging Retriever, Anthropic — Prompt Engineering Guide*

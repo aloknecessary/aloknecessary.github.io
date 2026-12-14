@@ -1,9 +1,9 @@
 ---
 title: "GraphRAG vs. RAG: When Knowledge Graphs Earn Their Complexity"
 date: 2026-06-29
-last_modified_at: 2026-06-29
+last_modified_at: 2026-12-14T14:35:43+05:30
 author: Alok Ranjan Daftuar
-description: "An architect's guide to GraphRAG — what it actually adds over flat retrieval, benchmark evidence for when it helps, how 2026 implementations solved the cost problem, and a decision framework for choosing between BM25, vector search, and graph-based retrieval."
+description: "When GraphRAG earns its cost over vector and BM25 retrieval: benchmark evidence by query type, how indexing costs fell, and a decision framework."
 excerpt: "Vector search tells you which chunks are similar to your query. GraphRAG tells you how entities in your corpus relate to each other. This post covers when that distinction matters, the benchmark evidence, how the 2024 cost problem got solved, and a decision framework for choosing between flat retrieval and graph retrieval."
 keywords: "GraphRAG, knowledge graph, graph retrieval, RAG, vector search, multi-hop retrieval, entity extraction, knowledge graph construction, Neo4j, graph traversal"
 twitter_card: summary_large_image
@@ -126,6 +126,8 @@ This is also where the quality risk lives, not just the cost risk. Extraction is
 ## 4. How 2026 Implementations Cut the Cost
 
 The research and tooling landscape spent the two years since Microsoft's release attacking this cost problem from multiple angles simultaneously, and the combination of techniques is why GraphRAG is viable for mid-sized teams in 2026 in a way it wasn't in 2024.
+
+**Deferring LLM work to query time.** Microsoft Research's own follow-up, LazyGraphRAG (announced November 2024), skips the up-front LLM summarization pass. Indexing uses cheap NLP extraction to build the graph structure, and LLM calls happen at query time, only for the parts of the graph a query actually reaches. Microsoft reported indexing costs on par with vector RAG, about 0.1% of full GraphRAG. The trade is that query-time cost and latency rise, so it suits large corpora with modest query volume. Check where it is available, in the open-source GraphRAG library or Microsoft's managed services, before planning around it.
 
 **Selective extraction, not corpus-wide extraction.** The single highest-leverage fix: run entity/relationship extraction only on documents likely to contain relational content, identified by a cheap pre-classification pass, rather than every document uniformly. Most corpora are not uniformly relational — financial filings and organizational documents tend to be entity-dense, while procedural documentation and FAQs tend not to be. Classifying first and extracting selectively avoids paying extraction cost on the fraction of the corpus that will never benefit from it.
 
