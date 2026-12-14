@@ -1,9 +1,9 @@
 ---
 title: "Event Schema Evolution and Contracts"
-published: false
+published: true
 description: Adding a field is not always safe, and compatible depends on who upgrades first. Compatibility modes, tolerant readers, CI gates with schema registries on AWS and Azure, and how to ship a breaking change without a flag day.
 tags: kafka, distributed-systems, devops, architecture
-canonical_url: https://aloknecessary.in/blogs/event-schema-evolution-and-consumer-contracts/?utm_source=devto&utm_medium=referral&utm_campaign=blog_syndication&utm_content=event-schema-evolution-and-consumer-contracts
+canonical_url: https://aloknecessary.in/blogs/event-schema-evolution-and-consumer-contracts/
 cover_image:
 cover_image_prompt: >
   A dark, cinematic tech illustration of an event schema versioning system. Multiple glowing schema versions branching outward from a central event stream, with producer and consumer nodes connected by directional arrows showing compatibility directions. No humans, no hands, no text. Deep dark background (#0d1117), neon accent colors (electric blue, violet, soft cyan). Wide banner format, 16:9 aspect ratio. Flat-meets-glow aesthetic, suitable for a technical blog header.

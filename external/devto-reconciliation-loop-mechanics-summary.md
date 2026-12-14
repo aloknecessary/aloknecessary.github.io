@@ -1,9 +1,9 @@
 ---
 title: "The Reconciliation Loop, Mechanically: Triggers, Requeues, Finalizers, and Status"
-published: false
+published: true
 description: A mechanical walkthrough of what Reconcile() actually receives, how to structure idempotent passes, requeue semantics, finalizer safety, and status that reflects observed generation.
 tags: kubernetes, platform-engineering, devops, cloud-native
-canonical_url: https://aloknecessary.in/blogs/reconciliation-loop-mechanics/?utm_source=devto&utm_medium=referral&utm_campaign=blog_syndication&utm_content=reconciliation-loop-mechanics
+canonical_url: https://aloknecessary.in/blogs/reconciliation-loop-mechanics/
 cover_image:
 cover_image_prompt: >
   A dark, cinematic tech illustration of a Kubernetes reconciliation loop — a circular flow diagram showing a workqueue feeding into a reconcile function, which reads from a cache, computes desired state, and writes back to an API server. Glowing arrows indicate the level-triggered cycle. No humans, no hands, no text. Deep dark background (#0d1117), neon accent colors (electric blue, violet, soft cyan). Wide banner format, 16:9 aspect ratio. Flat-meets-glow aesthetic, suitable for a technical blog header.

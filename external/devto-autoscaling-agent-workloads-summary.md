@@ -1,9 +1,9 @@
 ---
 title: "Autoscaling Agent Workloads"
-published: false
+published: true
 description: CPU-based autoscaling fails silently for I/O-bound MCP servers. Here's how to scale on in-flight concurrency with KEDA, protect busy replicas on the way down, and pre-provision capacity so bursts never wait on a node.
 tags: kubernetes, mcp, keda, devops
-canonical_url: https://aloknecessary.in/blogs/autoscaling-agent-workloads/?utm_source=devto&utm_medium=referral&utm_campaign=blog_syndication&utm_content=autoscaling-agent-workloads
+canonical_url: https://aloknecessary.in/blogs/autoscaling-agent-workloads/
 cover_image:
 cover_image_prompt: >
   A dark, cinematic tech illustration of an autonomous Kubernetes autoscaling system responding to agent workload bursts. Glowing concurrency gauges and pod replicas expanding outward from a central cluster node, with wave-like traffic signals flowing in from the left. No humans, no hands, no text. Deep dark background (#0d1117), neon accent colors (electric blue, violet, soft cyan). Wide banner format, 16:9 aspect ratio. Flat-meets-glow aesthetic, suitable for a technical blog header.
