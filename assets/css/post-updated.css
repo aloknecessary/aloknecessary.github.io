@@ -11,6 +11,15 @@
   font-weight: 600;
 }
 
+/* Pencil icon before "Updated:"; inherits the meta text colour */
+.meta-updated-icon {
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  margin-right: 0.3em;
+  vertical-align: -0.12em;
+}
+
 /* Mobile: own line under the meta row, still right-aligned
    (767px matches main.css nav breakpoint) */
 @media (max-width: 767px) {
