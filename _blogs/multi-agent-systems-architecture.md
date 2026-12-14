@@ -12,6 +12,9 @@ categories:
 tags: [ai, agents, multi-agent, llm, architecture, production, observability, distributed-systems, orchestration, patterns]
 series: "RAG and AI Engineering"
 series_order: 8
+update_note: |
+  - Corrected the source of the 14 failure modes: Cemri et al., NeurIPS 2025.
+  - Updated A2A (v1.0, now under the Linux Foundation), MCP adoption figures and Claude model IDs.
 ---
 
 

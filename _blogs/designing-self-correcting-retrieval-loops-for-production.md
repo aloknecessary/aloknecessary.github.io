@@ -12,6 +12,9 @@ categories:
 tags: [ai, rag, agents, llm, retrieval, architecture, observability, production, patterns, system-design]
 series: "RAG and AI Engineering"
 series_order: 4
+update_note: |
+  - Corrected the cost math for 75% agentic traffic: about 2.1x, not triple.
+  - Updated Claude model IDs; per-request cost figures are now marked as illustrative.
 ---
 
 

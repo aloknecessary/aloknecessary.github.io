@@ -12,6 +12,10 @@ categories:
 tags: [ai, rag, vector-search, llm, information-retrieval, architecture, observability, system-design, production, patterns]
 series: "RAG and AI Engineering"
 series_order: 2
+update_note: |
+  - Code updated for current LangChain, Qdrant (server-side RRF) and Cohere Rerank APIs.
+  - Fixed `chunk_size`, which counts characters unless you use `from_tiktoken_encoder`.
+  - Replaced a retired Claude model ID.
 ---
 
 > Most teams get RAG working in a notebook over a weekend. Very few get it working reliably in production. The gap between the two is not model quality — it is engineering discipline.

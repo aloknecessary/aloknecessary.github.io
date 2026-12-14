@@ -12,6 +12,9 @@ categories:
 tags: [event-driven-architecture, schema-evolution, avro, protobuf, schema-registry, cloudevents, contract-testing]
 series: "Event-Driven Systems"
 series_order: 3
+update_note: |
+  - Azure Schema Registry: compatibility checks apply to Avro only, with Backward, Forward or None modes.
+  - Clarified that Glue and Azure registries use their own serializers, not the Confluent wire format.
 ---
 
 A producer team adds a new value to an enum: `status` can now be `PARTIALLY_REFUNDED`. Nothing was removed, nothing was renamed, and the change is "purely additive." An hour after deployment, the billing consumer starts failing on every refund event. Its deserializer maps `status` to a strict enum, `PARTIALLY_REFUNDED` is not in it, and the handler throws before any business logic runs. Depending on the broker, the message is redelivered until it lands in a DLQ, or it stalls its partition and everything behind it.

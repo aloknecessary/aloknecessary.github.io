@@ -12,6 +12,9 @@ categories:
 tags: [ai, search-architecture, vector-search, bm25, information-retrieval, patterns, architecture, performance, cloud-native]
 series: "RAG and AI Engineering"
 series_order: 1
+update_note: |
+  - Updated the embedding and reranker lineup (Cohere Embed v4, Voyage 4, Qwen3-Embedding) and hybrid support in Pinecone, Elasticsearch and OpenSearch.
+  - Corrected instruction-prefix guidance for `text-embedding-3` and the `ParentDocumentRetriever` attribution.
 ---
 
 ## Table of Contents

@@ -13,6 +13,8 @@ categories:
 tags: [aws-mgn, validation, post-migration, azure-to-aws, ebs, observability, aws, migration, cloud-native]
 series: "AWS Migration Playbook"
 series_order: 6
+update_note: |
+  - Corrected the close-out step: finalizing the MGN cutover, not archiving, is what removes replication resources.
 ---
 
 ## Table of Contents

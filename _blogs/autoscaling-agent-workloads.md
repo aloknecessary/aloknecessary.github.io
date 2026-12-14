@@ -13,6 +13,9 @@ categories:
 tags: [mcp, kubernetes, keda, autoscaling, karpenter, aws, azure]
 series: "Agentic Infrastructure"
 series_order: 6
+update_note: |
+  - Load-test request updated for the stateless MCP 2026-07-28 spec.
+  - Placeholder pod image bumped to `pause:3.10`.
 ---
 
 > The 70% that doesn't mean anything

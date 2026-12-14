@@ -12,6 +12,9 @@ categories:
 tags: [event-driven-architecture, messaging, ordering, partitioning, sqs-fifo, service-bus-sessions, kafka, event-hubs, kinesis, distributed-systems]
 series: "Event-Driven Systems"
 series_order: 2
+update_note: |
+  - Added Kafka 4.2 share groups, and why they don't preserve per-key order.
+  - Event Hubs Premium and Dedicated can add partitions but never remove them.
 ---
 
 "The events must be processed in order." It sounds like a requirement. It is actually an unfinished sentence: in order *relative to what*, and at what cost?

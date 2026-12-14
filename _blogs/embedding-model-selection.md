@@ -12,6 +12,9 @@ categories:
 tags: [ai, rag, embeddings, llm, retrieval, architecture, production, cost-optimization, patterns, mteb]
 series: "RAG and AI Engineering"
 series_order: 7
+update_note: |
+  - Corrected Cohere Embed v4 language support (100+) and which Voyage 4 model uses mixture-of-experts.
+  - Added Voyage 4's shared embedding space as a way to cut re-embedding cost.
 ---
 
 > Every RAG architecture diagram has a box labeled "embed." Almost nobody documents how that box's contents got chosen, and almost everybody regrets the choice within eighteen months.

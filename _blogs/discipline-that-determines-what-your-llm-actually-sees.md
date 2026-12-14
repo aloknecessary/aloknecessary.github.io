@@ -12,6 +12,9 @@ categories:
 tags: [ai, llm, context-engineering, rag, prompt-engineering, memory, architecture, production, observability, patterns]
 series: "RAG and AI Engineering"
 series_order: 5
+update_note: |
+  - Budget example updated for 1M-token context windows.
+  - Corrected the tokenizer note: `cl100k_base` is OpenAI's, so it is only an estimate for other models.
 ---
 
 {% raw %}

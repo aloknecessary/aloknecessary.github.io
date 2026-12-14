@@ -12,6 +12,10 @@ categories:
 tags: [site-to-site-vpn, direct-connect, bgp, hybrid-networking, transit-gateway, direct-connect-gateway, aws, networking]
 series: "AWS Network Architecture"
 series_order: 7
+update_note: |
+  - Added 5 Gbps VPN Large Bandwidth Tunnels and 400 Gbps Direct Connect ports.
+  - Azure section now covers AWS Interconnect - multicloud (generally available November 2026).
+  - Fixed the link to the DNS article.
 ---
 
 The usual framing is that a Site-to-Site VPN is what you use until you're big enough to justify Direct Connect. It's a tidy story, and it hides the actual decision. The two differ in kind: a VPN is IPsec tunnels riding the public internet, encrypted but subject to internet path variability, while Direct Connect is a dedicated private circuit with consistent latency and, perhaps surprisingly, no encryption unless you add it. Picking by bandwidth alone misses the questions that usually decide the matter: how long you can wait for the link, what happens when it fails, and whether your compliance posture requires encryption in transit.

@@ -12,6 +12,9 @@ categories:
 tags: [ai, rag, llm, evaluation, observability, ci-cd, github-actions, production, ragas, architecture]
 series: "RAG and AI Engineering"
 series_order: 3
+update_note: |
+  - RAGAS examples migrated to the current collections-based API.
+  - Judge model IDs and GitHub Actions versions updated, with a note on planning for model retirement.
 ---
 
 {% raw %}

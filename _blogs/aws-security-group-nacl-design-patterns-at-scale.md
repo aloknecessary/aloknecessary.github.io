@@ -13,6 +13,8 @@ categories:
 tags: [security-groups, nacl, prefix-lists, firewall-manager, vpc-flow-logs, network-security]
 series: "AWS Network Architecture"
 series_order: 8
+update_note: |
+  - Transit Gateway now supports security group referencing (inbound only, same region, opt-in); the cross-VPC section covers the conditions.
 ---
 
 > At small scale, security groups feel almost too simple: open the port, attach the group, move on.
