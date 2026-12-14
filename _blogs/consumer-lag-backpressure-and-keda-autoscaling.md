@@ -1,7 +1,7 @@
 ---
 title: "Consumer Lag, Backpressure and KEDA Autoscaling"
-date: 2026-11-26
-last_modified_at: 2026-11-26T11:28:04+05:30
+date: 2026-12-14
+last_modified_at: 2026-12-14T12:18:04+05:30
 author: Alok Ranjan Daftuar
 description: "CPU is the wrong autoscaling signal for message consumers. Learn how to read lag on SQS, Service Bus, Kafka and Event Hubs, derive a replica target, protect downstream systems with backpressure, and configure KEDA on EKS and AKS without rebalance storms or killed in-flight work."
 excerpt: "CPU tells you how hard your consumers are working. Lag tells you how far behind they are. Here is how to scale on the right signal."
