@@ -81,3 +81,9 @@
   domain: "AI Engineering"
   status: active
   description: "Why APM misses agent failures, how to instrument a run with structured logs and budgets, and the queries that surface loops, wandering, truncation, and cost runaways — with no new tooling."
+- name: "Durable Execution"
+  slug: durable-execution
+  icon: "⏳"
+  domain: "Distributed Systems"
+  status: active
+  description: "Why a status column, a queue and a sweeper turn into a workflow engine nobody designed, and how durable execution on Step Functions, Lambda durable functions, Azure Durable Functions and Temporal replaces them: determinism and replay, timeouts and compensation, and versioning long-running workflows."
