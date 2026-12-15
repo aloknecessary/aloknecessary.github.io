@@ -122,7 +122,7 @@ Peering works cross-account too, but the N(N-1)/2 problem gets worse because you
 
 Routing connectivity doesn't automatically mean DNS works across it. For peering, DNS resolution support must be enabled explicitly on both sides — without it, private hosted zone records resolve to public IPs or fail entirely, which looks identical to a routing problem.
 
-Security group referencing across peering connections is also limited — most cross-account or cross-region setups fall back to CIDR-based rules rather than SG-to-SG references. Transit Gateway doesn't change this constraint.
+Security group referencing across peering works within the same Region, including cross-account peers (`account-id/sg-id`). Only inter-Region peering falls back to CIDR-based rules. Transit Gateway has supported security group referencing since September 2024: inbound rules only, same Region, and opt-in on both the Transit Gateway and each VPC attachment.
 
 ---
 

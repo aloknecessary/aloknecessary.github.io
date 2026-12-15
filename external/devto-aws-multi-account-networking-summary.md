@@ -35,7 +35,7 @@ resource "aws_ram_principal_association" "app_account" {
 }
 ```
 
-The network account retains ownership of route tables, NACLs, Internet Gateway, and NAT gateways. Spoke accounts cannot modify any of these — they can only launch resources into the subnets they've been given. Security groups are the one exception: each account creates and manages its own security groups for the resources it launches, even in a shared subnet.
+The network account retains ownership of route tables, NACLs, Internet Gateway, and NAT gateways. Spoke accounts cannot modify any of these — they can only launch resources into the subnets they've been given. Security groups are the one exception: each account creates and manages its own security groups for the resources it launches, even in a shared subnet. The VPC owner can also share its own security groups with participants through RAM, if a central team should manage them.
 
 This split — centralized routing and NACLs, decentralized security groups — defines how Shared VPC feels operationally: the network team owns "can traffic reach this subnet at all," and application teams own "can this specific instance be reached."
 
@@ -65,7 +65,7 @@ resource "aws_ram_principal_association" "org_share" {
 
 Sharing to the Organization ARN rather than individual account IDs means any new account added to the Organization can attach to the TGW without a manual RAM association step — important for Organizations still adding accounts regularly.
 
-Each spoke account attaches independently:
+Each spoke account attaches independently. The attachment waits in pending acceptance until the network account accepts it, unless the Transit Gateway sets `auto_accept_shared_attachments = "enable"`:
 
 ```hcl
 resource "aws_ec2_transit_gateway_vpc_attachment" "spoke" {
@@ -107,7 +107,7 @@ Routing connectivity doesn't automatically mean private DNS resolution works acr
 
 For Shared VPC this is largely a non-issue — spoke accounts are in the same VPC, so standard VPC DNS resolution covers everything uniformly.
 
-For centralized TGW, each spoke has its own DNS scope. Cross-account private hosted zone resolution needs to be built deliberately — either through Route 53 Private Hosted Zone association across accounts (requires an authorization step from the zone-owning account) or through a centralized Route 53 Resolver with inbound/outbound endpoints in the shared services VPC. This is one of the more fiddly parts of the hub-and-spoke model and worth treating as its own planning task during initial Organization network design.
+For centralized TGW, each spoke has its own DNS scope. Cross-account private hosted zone resolution needs to be built deliberately — either through Route 53 Private Hosted Zone association across accounts (requires an authorization step from the zone-owning account) or through a centralized Route 53 Resolver with inbound/outbound endpoints in the shared services VPC. Route 53 Profiles can bundle private hosted zones, Resolver rules and DNS Firewall rule groups and share them across accounts through RAM, which removes much of the per-VPC association work. Even so, this is one of the more fiddly parts of the hub-and-spoke model and worth treating as its own planning task during initial Organization network design.
 
 ---
 

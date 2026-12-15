@@ -76,7 +76,7 @@ By the time both tunnels are down, you've already lost the redundancy you were p
 
 ## Direct Connect: Private Does Not Mean Encrypted
 
-A **dedicated connection** is a physical port at a Direct Connect location (1, 10, or 100 Gbps). A **hosted connection** is provisioned by an AWS partner at smaller speeds. Either way there's a physical component — a cross-connect, a letter of authorisation, a carrier. That's why Direct Connect is measured in weeks, where a VPN is measured in minutes.
+A **dedicated connection** is a physical port at a Direct Connect location (1, 10, 100, or 400 Gbps). A **hosted connection** is provisioned by an AWS partner at smaller speeds. Either way there's a physical component — a cross-connect, a letter of authorisation, a carrier. That's why Direct Connect is measured in weeks, where a VPN is measured in minutes.
 
 The physical link carries **virtual interfaces (VIFs)**, each a BGP session:
 
@@ -127,7 +127,7 @@ AWS prefers a Direct Connect path over a VPN path for the same prefix, so the VP
 | Path | Public internet | Private dedicated circuit |
 | Encryption | IPsec, built in | None by default |
 | Latency | Variable | Consistent |
-| Bandwidth | ~1.25 Gbps per tunnel; aggregate with ECMP | 1–100 Gbps dedicated |
+| Bandwidth | ~1.25 Gbps per tunnel, or 5 Gbps with Large Bandwidth Tunnels on Transit Gateway; aggregate with ECMP | 1–400 Gbps dedicated |
 | Good fit | Quick start, backup path, bursty traffic | Sustained high volume, latency-sensitive, large transfers |
 
 On cost: VPN is cheap to hold; Direct Connect has fixed port and carrier costs but lower per-GB rates. The crossover depends on your actual transfer volume — don't assume the dedicated link is automatically cheaper.

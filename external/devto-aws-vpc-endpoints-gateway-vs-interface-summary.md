@@ -38,7 +38,7 @@ The one real limitation: Gateway endpoints are associated with specific route ta
 
 ## Interface endpoints: a real ENI, backed by PrivateLink
 
-Every other AWS service that supports VPC endpoints uses an **Interface endpoint** — a real Elastic Network Interface provisioned in a subnet you specify, with a private IP from that subnet's range, backed by AWS PrivateLink.
+Almost every other AWS service that supports VPC endpoints uses an **Interface endpoint** (S3 and DynamoDB offer one too, which, unlike their Gateway endpoints, works from on-premises and other Regions) — a real Elastic Network Interface provisioned in a subnet you specify, with a private IP from that subnet's range, backed by AWS PrivateLink.
 
 ```hcl
 resource "aws_vpc_endpoint" "secretsmanager" {
@@ -82,7 +82,7 @@ aws ce get-cost-and-usage \
 | | Gateway Endpoint | Interface Endpoint |
 | --- | --- | --- |
 | Mechanism | Route table entry | ENI backed by PrivateLink |
-| Services | S3, DynamoDB only | Most other AWS services |
+| Services | S3, DynamoDB only | Most AWS services (S3 and DynamoDB too) |
 | Cost | Free | Hourly per AZ + per-GB processed |
 | Security control | Existing SG/NACL on the instance | Own security group on the endpoint ENI |
 | DNS | No change needed | Private DNS override, if enabled |
@@ -94,7 +94,7 @@ aws ce get-cost-and-usage \
 
 - **Private DNS conflicts in Transit Gateway / peered VPC designs** — if two connected VPCs both have Interface endpoints for the same service with private DNS enabled, DNS resolution can become ambiguous. An instance in VPC-A may resolve the service name to VPC-B's endpoint ENI. Test this explicitly in hub-and-spoke designs.
 - **Security group too narrow** — a security group that misses the calling subnet's CIDR produces a connection timeout that looks identical to a routing failure, but is actually a security group issue at the endpoint itself.
-- **Endpoint deployed in wrong AZ** — the endpoint still functions cross-AZ, but incurs cross-AZ data transfer charges on top of the endpoint's per-GB cost. Deploy into every AZ that has calling instances.
+- **Endpoint deployed in only one AZ** — the endpoint still works cross-AZ, and AWS doesn't charge inter-AZ data transfer for Interface endpoint traffic. The risk is resilience: if that AZ has a problem, instances in the other AZs lose the endpoint. Deploy into every AZ that has calling instances.
 - **Custom DHCP option set or Route 53 Resolver rule taking precedence** — if the VPC has custom DNS resolution configured, the endpoint's private hosted zone override can be superseded and traffic reverts to NAT despite correct endpoint configuration.
 
 ---

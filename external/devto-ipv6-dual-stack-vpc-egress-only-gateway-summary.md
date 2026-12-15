@@ -25,7 +25,7 @@ Two reasons carry most of the weight.
 
 ## How Addressing Works
 
-A VPC gets a `/56` IPv6 CIDR block; each subnet takes a `/64`. The sizes are fixed, which removes host-count arithmetic from subnet planning entirely.
+A VPC gets an Amazon-provided `/56` IPv6 CIDR block; each subnet takes a `/64`. The subnet size is fixed at `/64` (VPC blocks of other sizes come from IPAM or BYOIP), which removes host-count arithmetic from subnet planning entirely.
 
 Amazon-provided addresses are globally routable public addresses. There is no built-in "private IPv6" the way `10.0.0.0/8` is private IPv4. An instance with an IPv6 address has an address the internet can route to — nothing about the address itself keeps it private.
 
@@ -59,7 +59,7 @@ resource "aws_route" "private_v6" {
 }
 ```
 
-The EIGW is stateful — replies to outbound connections come back, but unsolicited inbound connections are dropped. Unlike a NAT gateway, it has no per-hour or per-GB processing fee of its own, and it's not tied to an Availability Zone.
+The EIGW is stateful — replies to outbound connections come back, but unsolicited inbound connections are dropped. Unlike a NAT gateway, it has no per-hour or per-GB processing fee of its own (standard data transfer still applies), and it's not tied to an Availability Zone.
 
 The crucial discipline: a private subnet routed to the **IGW** instead of the **EIGW** isn't private. The route table decides, not the subnet's name.
 
