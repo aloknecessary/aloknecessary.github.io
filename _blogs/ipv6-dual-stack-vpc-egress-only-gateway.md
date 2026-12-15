@@ -3,7 +3,7 @@ title: "IPv6 in AWS: Dual-Stack VPCs, Egress-Only Gateways, and What Doesn't Car
 date: 2026-12-18
 last_modified_at: 2026-12-18T11:17:10+05:30
 author: Alok Ranjan Daftuar
-description: "IPv6 in a VPC isn't IPv4 with longer addresses â€” there's no NAT, no private range by default, and exposure is purely a question of routes and filters. This post covers dual-stack addressing, egress-only gateways, filtering for both address families, and a rollout order that limits risk."
+description: "IPv6 in a VPC isn't IPv4 with longer addresses — there's no NAT, no private range by default, and exposure is purely a question of routes and filters. This post covers dual-stack addressing, egress-only gateways, filtering for both address families, and a rollout order that limits risk."
 excerpt: "IPv6 in a VPC isn't IPv4 with longer addresses. There's no NAT, no private range by default, and no public-IP switch to flip. Exposure becomes purely a question of routes and filters, which is a better model, and an unforgiving one if you carry IPv4 habits across."
 keywords: "ipv6 aws, dual-stack vpc, egress-only internet gateway, nat64, dns64, ipv6 security groups, ipv4 costs aws, vpc ipv6 terraform"
 twitter_card: "summary_large_image"
@@ -28,7 +28,7 @@ Two reasons carry most of the weight in practice.
 
 ## How addressing works
 
-A VPC can be assigned an Amazon-provided IPv6 CIDR block of size `/56`, and each subnet takes a `/64` from it. The sizes are fixed, which removes the host-count arithmetic from the fundamentals article: a `/64` is vastly larger than any subnet needs, so IPv6 subnet planning is about hierarchy and labelling, not capacity.
+A VPC can be assigned an Amazon-provided IPv6 CIDR block of size `/56`, and each subnet takes a `/64` from it. The subnet size is fixed at `/64` (VPC blocks of other sizes, `/44` to `/60`, come from IPAM or your own BYOIP range), which removes the host-count arithmetic from the fundamentals article: a `/64` is vastly larger than any subnet needs, so IPv6 subnet planning is about hierarchy and labelling, not capacity.
 
 Amazon-provided addresses are globally routable public addresses. There's no built-in "private IPv6" the way `10.0.0.0/8` is private IPv4. Newer IPAM features can allocate private IPv6 ranges, but the default posture matters: an instance with an IPv6 address has an address the internet can route to, and nothing about the address itself keeps it private.
 

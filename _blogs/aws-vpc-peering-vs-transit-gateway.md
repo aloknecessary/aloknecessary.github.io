@@ -2,7 +2,7 @@
 layout: blog
 title: "VPC Peering vs Transit Gateway: Choosing the Right AWS Inter-VPC Connectivity Model"
 date: 2026-09-07
-last_modified_at: 2026-10-14T14:19:37+05:30
+last_modified_at: 2026-12-15T12:28:42+05:30
 author: Alok Ranjan Daftuar
 description: "A practical guide to choosing between VPC Peering and Transit Gateway — covering topology shape, the N(N-1)/2 scaling problem, route table segmentation, multi-account patterns, DNS, and a migration path from peering to TGW."
 excerpt: "VPC peering and Transit Gateway solve the same problem — connecting VPCs — but scale, cost, and operational complexity in opposite directions. Here's how to choose correctly the first time."
@@ -13,6 +13,9 @@ categories:
 tags: [vpc-peering, transit-gateway, networking, multi-account, routing, aws, terraform, dns, security-groups, aws-ram]
 series: "AWS Network Architecture"
 series_order: 2
+update_note: |
+  - Corrected peering security group referencing: it works cross-account within a Region; only inter-Region peering lacks it.
+  - Transit Gateway has supported inbound security group referencing since September 2024 (opt-in, same Region).
 ---
 
 The default assumption most teams start with is that VPC peering is the "simple" option and Transit Gateway is the "enterprise" option you graduate into once you're big enough to need it. That framing is wrong often enough to cause real architectural pain. The actual decision isn't about company size — it's about topology shape, and getting it backwards means either overpaying for capability you don't need or hitting a hard wall of unsupported routing a year into production.
@@ -242,9 +245,9 @@ Transit Gateway doesn't have an equivalent single toggle — DNS resolution acro
 
 ## Security group referencing across the connection
 
-A detail that catches people who are used to referencing security groups by ID within a single VPC: **you cannot reference a security group ID across a peering connection** in the same way. If an instance in VPC-A needs to allow inbound traffic only from instances in a specific security group in VPC-B, that cross-VPC SG reference is only supported for VPCs in the same account and same region under specific conditions — most cross-account or cross-region peered setups fall back to allowing by CIDR block instead, which is coarser than SG-to-SG referencing and worth being explicit about in your security review.
+A detail that catches people who are used to referencing security groups by ID within a single VPC: **security group references across a peering connection only work within the same Region.** If an instance in VPC-A needs to allow inbound traffic only from instances in a specific security group in VPC-B, you can reference that group by ID when both VPCs are in the same account and Region, and as `account-id/sg-id` when VPC-B is in another account in the same Region. Inter-Region peering has no SG referencing, so those setups fall back to the peer VPC's CIDR block, which is coarser than SG-to-SG referencing and worth being explicit about in your security review.
 
-Transit Gateway doesn't change this constraint — security groups remain instance/ENI-scoped and don't become "aware" of the Transit Gateway topology. Whatever hub-and-spoke shape your routing takes, security group rules still need to be designed per VPC, typically by CIDR range per segment (production CIDR range, shared-services CIDR range) rather than by cross-VPC SG reference, unless you're within the same-account/same-region case where SG referencing is supported.
+Transit Gateway had a stricter limitation until September 2024. It now supports security group referencing between VPCs attached to the same Transit Gateway in the same Region. The feature is off by default at the Transit Gateway level and has to be enabled there and on each VPC attachment. It works in inbound rules only, and not for traffic that passes through Gateway Load Balancer, AWS Network Firewall or another inspection appliance. Where it isn't enabled or doesn't apply, security group rules still need to be designed per VPC, typically by CIDR range per segment (production CIDR range, shared-services CIDR range).
 
 ## Troubleshooting: where connectivity actually breaks
 

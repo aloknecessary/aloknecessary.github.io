@@ -1,7 +1,7 @@
 ---
 title: "Load Balancer Internals: ALB vs NLB vs GWLB, and What Actually Happens to a Packet"
 date: 2026-11-02
-last_modified_at: 2026-11-02T15:46:23+05:30
+last_modified_at: 2026-12-15T12:28:42+05:30
 author: Alok Ranjan Daftuar
 description: "ALB, NLB, and GWLB operate at different OSI layers — Layer 7, 4, and 3 respectively — and that single distinction determines connection handling, routing capability, source IP visibility, and what each type can and cannot do. A packet-level walkthrough of all three."
 excerpt: "Picking a load balancer type by feature checklist misses the actual decision — the three AWS load balancers operate at different layers of the stack, and that difference, not the feature list, is what determines whether one will even work for your traffic."
@@ -12,6 +12,9 @@ categories:
 tags: [alb, nlb, gwlb, load-balancing, aws, networking, target-groups, health-checks, terraform]
 series: "AWS Network Architecture"
 series_order: 6
+update_note: |
+  - Clarified NLB client IP preservation: off by default for IP-type TCP/TLS targets, with the `preserve_client_ip` fix.
+  - Updated protocol support (ALB gRPC; NLB TLS termination and QUIC), ALB BYOIP addresses, and GWLB's cross-zone default.
 ---
 
 The question "ALB or NLB?" usually gets answered by feature comparison — ALB has path-based routing, NLB has static IPs, and so on. That's not wrong, but it skips the decision that actually matters first: **which OSI layer does your traffic need to be load balanced at**. ALB operates at Layer 7, NLB at Layer 4, and GWLB at Layer 3, and that single distinction determines far more about behavior, performance, and what's even possible than any feature checklist does. This article works through each type by what it actually does to a packet, not by what's in the console's feature comparison table.
@@ -72,7 +75,7 @@ Client ──TCP connection (same connection throughout)──> NLB ──> Targ
                                                             (NLB forwards, doesn't terminate)
 ```
 
-This has two direct, important consequences. First, the backend target sees the **client's actual source IP** by default — no `X-Forwarded-For` header needed, because there's no proxying rewriting the source address the way ALB's new backend connection does. Second, NLB can sustain **millions of requests per second with single-digit-millisecond latency**, because it isn't doing HTTP parsing or connection re-establishment — it's closer to a highly available, managed packet-forwarding layer than an application proxy.
+This has two direct, important consequences. First, the backend target can see the **client's actual source IP** — no `X-Forwarded-For` header needed, because there's no proxying rewriting the source address the way ALB's new backend connection does. This is on by default for instance-type targets. For IP-type targets on TCP or TLS target groups, client IP preservation is off by default, and targets see the NLB's private IP unless you set `preserve_client_ip = "true"` on the target group or read the address from Proxy Protocol v2. It also doesn't apply to traffic arriving through PrivateLink. Second, NLB can sustain **millions of requests per second with single-digit-millisecond latency**, because it isn't doing HTTP parsing or connection re-establishment — it's closer to a highly available, managed packet-forwarding layer than an application proxy.
 
 ```hcl
 resource "aws_lb" "network" {
@@ -99,7 +102,7 @@ resource "aws_lb_target_group" "tcp" {
 
 ### Static IP addresses, and why that matters more than it sounds
 
-NLB supports assigning a **static Elastic IP per Availability Zone** — something ALB architecturally cannot do, since ALB's IPs are managed and can change. This matters specifically for scenarios where a downstream consumer needs to allowlist a fixed IP — a partner integration requiring IP-based firewall rules, or a database client expecting a stable connection target — and it's the single most common reason teams choose NLB even for HTTP traffic that doesn't strictly need Layer 4 performance: the static IP requirement alone rules out ALB regardless of everything else.
+NLB supports assigning a **static Elastic IP per Availability Zone** — something ALB cannot do with Elastic IPs, since ALB's IPs are service-managed and can change. (An internet-facing ALB can draw its public IPv4 addresses from your own BYOIP range through an IPAM pool, which gives you addresses you own, but not a fixed address per AZ.) This matters specifically for scenarios where a downstream consumer needs to allowlist a fixed IP — a partner integration requiring IP-based firewall rules, or a database client expecting a stable connection target — and it's the single most common reason teams choose NLB even for HTTP traffic that doesn't strictly need Layer 4 performance: the static IP requirement alone rules out ALB regardless of everything else.
 
 ### Where NLB is the only correct choice
 
@@ -161,7 +164,7 @@ A `healthy_threshold` of 2 and `unhealthy_threshold` of 3 with a 15-second inter
 
 ## Cross-zone load balancing: a cost detail that differs by type
 
-All three types support distributing traffic evenly across targets in every enabled Availability Zone rather than just the AZ a request happened to arrive in, but the cost model for this differs in a way worth knowing before enabling it blindly. For ALB, cross-zone load balancing is **enabled by default and free** — there's no separate charge for traffic crossing AZs specifically for ALB's own balancing. For NLB, cross-zone load balancing is **disabled by default**, and enabling it incurs standard cross-AZ data transfer charges for any request that gets forwarded to a target in a different AZ than the one the client connected through.
+All three types support distributing traffic evenly across targets in every enabled Availability Zone rather than just the AZ a request happened to arrive in, but the cost model for this differs in a way worth knowing before enabling it blindly. For ALB, cross-zone load balancing is **enabled by default and free** — there's no separate charge for traffic crossing AZs specifically for ALB's own balancing. For NLB (and GWLB), cross-zone load balancing is **disabled by default**, and enabling it incurs standard cross-AZ data transfer charges for any request that gets forwarded to a target in a different AZ than the one the client connected through.
 
 ```hcl
 resource "aws_lb" "network" {
@@ -187,8 +190,8 @@ This is worth being deliberate about specifically because NLB is often chosen fo
 | --- | --- | --- | --- |
 | OSI layer | 7 (Application) | 4 (Transport) | 3 (Network) |
 | Connection handling | Terminates and re-establishes | Forwards, preserves end-to-end | Transparent redirect via GENEVE |
-| Protocols | HTTP, HTTPS, WebSocket | TCP, UDP, TLS passthrough | Any IP traffic |
-| Client source IP visible to backend | Via `X-Forwarded-For` only | Natively, by default | N/A — passes through to appliance |
+| Protocols | HTTP, HTTPS, WebSocket, gRPC | TCP, UDP, TLS (passthrough or termination), QUIC | Any IP traffic |
+| Client source IP visible to backend | Via `X-Forwarded-For` only | Natively for instance targets; for IP targets on TCP/TLS only with client IP preservation enabled | N/A — passes through to appliance |
 | Static IP support | No | Yes, per AZ | N/A |
 | Content-based routing | Yes (path, host, headers) | No | No |
 | Typical use | Web apps, microservices, APIs | High-throughput TCP/UDP services, static IP needs | Centralized third-party security appliances |
