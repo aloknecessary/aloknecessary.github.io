@@ -17,7 +17,8 @@ update_note: |
   - Corrected the close-out step: finalizing the MGN cutover, not archiving, is what removes replication resources.
 ---
 
-## Table of Contents
+<!-- markdownlint-disable-next-line MD001 -->
+### Table of Contents
 
 - [Capture the baseline before cutover, or you have nothing to compare to](#capture-the-baseline-before-cutover-or-you-have-nothing-to-compare-to)
 - [Validate in layers, bottom up](#validate-in-layers-bottom-up)

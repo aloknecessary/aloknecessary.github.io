@@ -35,7 +35,7 @@ It is a **decision framework**—focused on:
 
 <!--more-->
 
-## Table of Contents
+### Table of Contents
 
 - [Introduction](#introduction)
 - [What CQRS Actually Is (And What It Is Not)](#what-cqrs-actually-is-and-what-it-is-not)

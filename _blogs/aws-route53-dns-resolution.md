@@ -14,6 +14,7 @@ series: "AWS Network Architecture"
 series_order: 5
 ---
 
+<!-- markdownlint-disable-next-line MD001 -->
 ### Table of Contents
 
 - [The default: what a VPC resolves out of the box](#the-default-what-a-vpc-resolves-out-of-the-box)

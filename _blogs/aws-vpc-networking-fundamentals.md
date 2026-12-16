@@ -18,7 +18,8 @@ If you've worked with AWS for any length of time, you've probably provisioned a 
 
 This post builds that mental model from the ground up: VPCs, CIDR math, subnet allocation, route tables, internet gateways, NAT gateways, and the security layers that sit on top of all of it. The goal isn't just definitions — it's understanding *why* each piece is designed the way it is, so troubleshooting becomes deduction instead of guesswork.
 
-## Table of Contents
+<!-- markdownlint-disable-next-line MD001 -->
+### Table of Contents
 
 - [The building analogy](#the-building-analogy)
 - [VPC: the address space](#vpc-the-address-space)

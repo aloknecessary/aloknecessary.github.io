@@ -21,7 +21,7 @@ This post is a technical deep-dive into running self-hosted GitHub Actions runne
 
 <!--more-->
 
-## Table of Contents
+### Table of Contents
 
 - [Why Kubernetes for Runners?](#why-kubernetes-for-runners)
 - [Architecture: Actions Runner Controller (ARC)](#architecture-actions-runner-controller-arc)

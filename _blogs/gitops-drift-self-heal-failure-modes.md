@@ -14,6 +14,7 @@ series: "GitOps in Practice"
 series_order: 6
 ---
 
+<!-- markdownlint-disable-next-line MD001 -->
 ### Table of Contents
 
 - [Drift, in ArgoCD's own terms](#drift-in-argocds-own-terms)

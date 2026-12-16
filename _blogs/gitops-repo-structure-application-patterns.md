@@ -14,6 +14,7 @@ series: "GitOps in Practice"
 series_order: 2
 ---
 
+<!-- markdownlint-disable-next-line MD001 -->
 ### Table of Contents
 
 - [Repo structure conventions](#repo-structure-conventions)

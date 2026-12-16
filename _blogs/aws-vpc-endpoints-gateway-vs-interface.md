@@ -17,7 +17,8 @@ series_order: 3
 
 Two articles ago, in [VPC Networking Fundamentals](/blogs/aws-vpc-networking-fundamentals/), I flagged a detail almost in passing: traffic from a private subnet to S3 routes through the NAT gateway by default, and gets billed per GB for the privilege, when a free alternative exists. The follow-up article on [VPC Peering vs Transit Gateway](/blogs/aws-vpc-peering-vs-transit-gateway/) mentioned it again in the context of a hub-and-spoke architecture. It's worth its own article, because the fix — VPC endpoints — is one of the highest-leverage, lowest-effort changes available in most AWS accounts, and the two flavors of endpoint work in genuinely different ways under the hood.
 
-## Table of Contents
+<!-- markdownlint-disable-next-line MD001 -->
+### Table of Contents
 
 - [Why this traffic touches NAT in the first place](#why-this-traffic-touches-nat-in-the-first-place)
 - [Gateway endpoints: a route table entry, nothing more](#gateway-endpoints-a-route-table-entry-nothing-more)

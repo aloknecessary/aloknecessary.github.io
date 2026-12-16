@@ -15,6 +15,7 @@ series: "Agentic Infrastructure"
 series_order: 3
 ---
 
+<!-- markdownlint-disable-next-line MD001 -->
 ### Table of Contents
 
 - [The wrapper that doesn't actually work](#the-wrapper-that-doesnt-actually-work)

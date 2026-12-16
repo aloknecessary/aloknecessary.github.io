@@ -20,7 +20,8 @@ The first time I ran an AWS Application Migration Service (MGN) migration, I mad
 
 This is the opening piece of the AWS Migration Playbook series, written from the Azure-to-AWS migration work I'm currently running. The series covers the full arc of a real migration: the replication mechanics here, the OS-level conversion failures that surface at cutover, network and CIDR planning for the target VPC, and the operational patterns that keep a wave on track. The mechanics in this post underpin everything that follows, so it's worth reading first even if you're already comfortable with MGN at a surface level.
 
-## Table of Contents
+<!-- markdownlint-disable-next-line MD001 -->
+### Table of Contents
 
 - [What MGN actually is](#what-mgn-actually-is)
 - [The four components, in order of what happens when you start a migration](#the-four-components-in-order-of-what-happens-when-you-start-a-migration)

@@ -15,7 +15,8 @@
     {% endif %}
 
     {% include head.html %}
-    {% seo %}
+    {% comment %} title=false: the <title> above is the single source; jekyll-seo-tag owns og:, twitter:, canonical and JSON-LD {% endcomment %}
+    {% seo title=false %}
     
     {% if jekyll.environment == 'production' and site.google_analytics %} 
       {% include google-analytics.html %} 

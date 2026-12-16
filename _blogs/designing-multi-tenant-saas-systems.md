@@ -22,7 +22,7 @@ This article provides a practical analysis of multi-tenant architecture patterns
 
 <!--more-->
 
-## Table of Contents
+### Table of Contents
 
 - [Introduction](#introduction)
 - [Understanding Multi-Tenancy Fundamentals](#understanding-multi-tenancy-fundamentals)
