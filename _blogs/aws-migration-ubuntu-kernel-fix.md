@@ -17,7 +17,8 @@ series_order: 2
 
 > This article is what happens when MGN's post-launch conversion step fails, why it fails specifically for Ubuntu servers that started life on Azure, and the fix — one that's a single package swap once you know what's actually wrong, and a genuinely confusing debugging session if you don't. I described in the [previous article in this series](/blogs/aws-mgn-architecture-continuous-replication/) how that conversion process works under normal conditions.
 
-## Table of Contents
+<!-- markdownlint-disable-next-line MD001 -->
+### Table of Contents
 
 - [The symptom](#the-symptom)
 - [Why this happens specifically for Azure-sourced Ubuntu servers](#why-this-happens-specifically-for-azure-sourced-ubuntu-servers)

@@ -22,7 +22,8 @@ The usual framing is that a Site-to-Site VPN is what you use until you're big en
 
 This article assumes the building blocks from earlier in the series. Route tables and most-specific-route-wins come from [VPC Networking Fundamentals](/blogs/aws-vpc-networking-fundamentals/). Both connectivity types terminate most cleanly on the Transit Gateway covered in [VPC Peering vs Transit Gateway](/blogs/aws-vpc-peering-vs-transit-gateway/), and the central-network-account ownership model from [Multi-Account Networking](/blogs/aws-multi-account-networking/) is where these resources normally live. The [DNS article](/blogs/aws-route53-dns-resolution/) assumed hybrid connectivity already existed; this is the piece that builds it.
 
-## Table of Contents
+<!-- markdownlint-disable-next-line MD001 -->
+### Table of Contents
 
 - [The shape of each option](#the-shape-of-each-option)
 - [Site-to-Site VPN in detail](#site-to-site-vpn-in-detail)

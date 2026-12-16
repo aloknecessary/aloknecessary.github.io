@@ -23,7 +23,7 @@ MCP doesn't introduce new vulnerability classes so much as it removes the fricti
 
 [Multi-Tenant MCP: Isolation Patterns That Hold Up](/blogs/multi-tenant-mcp-isolation-patterns/) dealt with who a request is allowed to act as. This article deals with what a request can do once it's inside the boundary — and how much damage a single bad argument can cause when it gets through.
 
-## Table of Contents
+### Table of Contents
 
 - [Six Places an Attack Lands](#six-places-an-attack-lands)
 - [Arguments Are Untrusted Input](#arguments-are-untrusted-input)

@@ -24,7 +24,7 @@ Everything here is reproducible. You can run it as a script, drop it into user-d
 
 <!--more-->
 
-## Table of Contents
+### Table of Contents
 
 - [Introduction](#introduction)
 - [Prerequisites and Assumptions](#prerequisites-and-assumptions)

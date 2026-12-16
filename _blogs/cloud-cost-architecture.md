@@ -18,7 +18,8 @@ Cost is an architectural concern, not a finance concern. This post covers the de
 
 <!--more-->
 
-## Table of Contents
+<!-- markdownlint-disable-next-line MD001 -->
+### Table of Contents
 
 - [Introduction](#introduction)
 - [1. The FinOps Maturity Model — Where You Are Determines What to Fix First](#1-the-finops-maturity-model--where-you-are-determines-what-to-fix-first)

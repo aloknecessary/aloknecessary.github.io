@@ -583,8 +583,8 @@ React 18 + OpenAI GPT-3.5 + Chart.js
 
 Built an intelligent Higher-Order Component (HOC) that wraps any React-compatible table, enabling users to generate interactive visualizations through natural language prompts. Features PII filtering, content moderation, and drill-down analytics.
 
-[![🚀 Try Live Demo](https://img.shields.io/badge/🚀_Try_Live_Demo-Launch_App-4CAF50?style=flat-square)](https://solution.byteridge.com/innovation/visualizer)
-*Sign in with Gmail, LinkedIn, GitHub, Facebook, or Microsoft to explore the interactive demo*
+<!-- [![🚀 Try Live Demo](https://img.shields.io/badge/🚀_Try_Live_Demo-Launch_App-4CAF50?style=flat-square)](https://solution.byteridge.com/innovation/visualizer)
+*Sign in with Gmail, LinkedIn, GitHub, Facebook, or Microsoft to explore the interactive demo* -->
 
 **Tech Stack**: React 18, Node.js, OpenAI GPT, Chart.js
 
@@ -631,7 +631,7 @@ System: [Drills down to show regional sales breakdown for Clothing]
 * 💬 **Highly praised by stakeholders** - Marketing and leadership teams
 * 🎯 **Proven feasibility** - Validated LLM-powered BI approach
 * ⚡ **Rapid delivery** - 20-30 days from concept to production POC
-* 🏢 **Company showcase** - Featured on [Byteridge's innovation portal](https://byteridge.com/gen-ai-solutions/visualizer/)
+* 🏢 **Company showcase** - Featured on [Byteridge's innovation portal](https://byteridge.com/gen-ai-solutions/)
 
 <!-- [![Documentation](https://img.shields.io/badge/📖_Read_More-Technical_Deep_Dive-2196F3?style=for-the-badge)](#) -->
 

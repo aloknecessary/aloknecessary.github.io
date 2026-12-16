@@ -16,7 +16,8 @@ series_order: 4
 
 > The [VPC Peering vs Transit Gateway](/blogs/aws-vpc-peering-vs-transit-gateway/) article in this series covered how Transit Gateway shares across accounts through AWS Resource Access Manager, and treated that as a routing detail — one line, one RAM share, done. It undersold the decision. Once an AWS Organization has more than a handful of accounts, multi-account networking stops being a routing question and becomes an ownership question: who controls the VPC, who controls the route tables, and who's accountable when something in the shared network breaks. Two genuinely different models answer that question differently, and picking the wrong one early is expensive to unwind later.
 
-## Table of Contents
+<!-- markdownlint-disable-next-line MD001 -->
+### Table of Contents
 
 - [Why multi-account exists before we get to networking](#why-multi-account-exists-before-we-get-to-networking)
 - [Model 1: Shared VPC](#model-1-shared-vpc)

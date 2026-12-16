@@ -21,7 +21,7 @@ Real productivity gains come from AI eliminating friction in engineering workflo
 
 <!--more-->
 
-## Table of Contents
+### Table of Contents
 
 - [Introduction](#introduction)
 - [Where AI Delivers Measurable Impact](#where-ai-delivers-measurable-impact)

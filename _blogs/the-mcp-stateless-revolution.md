@@ -24,7 +24,8 @@ Every exchange between an MCP client and server opened with an `initialize` hand
 
 On July 28, 2026, the MCP specification removed the session entirely. This is the largest revision since the protocol launched, and it changes how you should be routing, scaling, and load-balancing MCP traffic today — not eventually, and not as an optimization, but as a direct consequence of what the transport now requires and no longer requires.
 
-## Table of Contents
+<!-- markdownlint-disable-next-line MD001 -->
+### Table of Contents
 
 - [What the old transport actually forced on you](#what-the-old-transport-actually-forced-on-you)
 - [What SEP-2567 actually removes](#what-sep-2567-actually-removes)

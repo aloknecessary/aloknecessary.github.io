@@ -17,7 +17,8 @@ series_order: 3
 
 The [previous article in this series](/blogs/aws-migration-ubuntu-kernel-fix/) walked through the fix for the `linux-azure` to `linux-generic` kernel swap needed before migrating an Ubuntu 24.04 server to AWS, and flagged one specific risk in passing: removing the old kernel before confirming the new one boots successfully. This article is what happened when I made exactly that mistake on the source Azure VM, and the recovery — Azure Serial Console — which turned an apparently bricked VM back into a working migration source without a rebuild.
 
-## Table of Contents
+<!-- markdownlint-disable-next-line MD001 -->
+### Table of Contents
 
 - [How the boot loop actually happened](#how-the-boot-loop-actually-happened)
 - [Why this is a genuinely different failure from the AWS kernel issue](#why-this-is-a-genuinely-different-failure-from-the-aws-kernel-issue)

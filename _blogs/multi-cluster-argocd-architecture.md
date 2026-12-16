@@ -22,7 +22,8 @@ This article covers the two dominant patterns, the EKS and AKS mechanics for reg
 
 <!--more-->
 
-## Table of Contents
+<!-- markdownlint-disable-next-line MD001 -->
+### Table of Contents
 
 - [Two failure modes, not one](#two-failure-modes-not-one)
 - [Pattern 1: Hub-and-spoke](#pattern-1-hub-and-spoke)

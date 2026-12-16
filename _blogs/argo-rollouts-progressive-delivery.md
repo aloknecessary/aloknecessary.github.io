@@ -19,7 +19,8 @@ series_order: 5
 
 Argo Rollouts replaces the `Deployment` resource with a `Rollout` — API-compatible with `Deployment` in its Pod template, but with an explicit strategy for how traffic shifts and, critically, automated checks that can halt or reverse that shift before it reaches everyone. This article covers the two strategies that matter in practice, the `AnalysisTemplate` mechanism that makes the gating real rather than cosmetic, and where this fits against the CI/CD pipeline built up in Articles 3 and 4.
 
-## Table of Contents
+<!-- markdownlint-disable-next-line MD001 -->
+### Table of Contents
 
 - [Why a Deployment isn't enough](#why-a-deployment-isnt-enough)
 - [Canary strategy](#canary-strategy)

@@ -18,7 +18,8 @@ Kubernetes does not make your architecture better automatically. This post cover
 
 <!--more-->
 
-## Table of Contents
+<!-- markdownlint-disable-next-line MD001 -->
+### Table of Contents
 
 - [Introduction](#introduction)
 - [The Wrong Way to Start: Converting Configuration Files](#the-wrong-way-to-start-converting-configuration-files)

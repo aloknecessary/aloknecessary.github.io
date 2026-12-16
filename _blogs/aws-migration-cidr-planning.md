@@ -15,6 +15,7 @@ series: "AWS Migration Playbook"
 series_order: 4
 ---
 
+<!-- markdownlint-disable-next-line MD001 -->
 ### Table of Contents
 
 - [Step one: audit the Azure side before touching AWS at all](#step-one-audit-the-azure-side-before-touching-aws-at-all)

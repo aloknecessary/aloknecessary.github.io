@@ -15,7 +15,8 @@ tags: [git, recovery, reflog, reset, rebase, merge, developer-tools, version-con
 
 ---
 
-## Table of Contents
+<!-- markdownlint-disable-next-line MD001 -->
+### Table of Contents
 
 - [The Moment Everything Disappeared](#the-moment-everything-disappeared)
 - [What Actually Happened](#what-actually-happened)

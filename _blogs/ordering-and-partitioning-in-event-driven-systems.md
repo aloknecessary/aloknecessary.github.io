@@ -23,7 +23,8 @@ A common outcome of leaving it unfinished: a team puts every payment event into 
 
 What the payments team needed was ordering *per payment*, or per account. Event 7 for account A must not overtake event 6 for account A, but it has no relationship to anything that happens to account B. That is a much weaker guarantee, and it is the only kind that scales.
 
-## Table of Contents
+<!-- markdownlint-disable-next-line MD001 -->
+### Table of Contents
 
 - [Ordering is a scope, never a global property](#ordering-is-a-scope-never-a-global-property)
 - [Pick the narrowest key that protects your invariant](#pick-the-narrowest-key-that-protects-your-invariant)

@@ -19,7 +19,8 @@ The default assumption most teams start with is that VPC peering is the "simple"
 
 This article assumes the VPC fundamentals covered in [VPC Networking Fundamentals](/blogs/aws-vpc-networking-fundamentals/) — CIDR allocation, route tables, and how a route table target decides traffic flow. Peering and Transit Gateway are both, at their core, just additional route table targets. The complexity is in what each target is actually capable of routing.
 
-## Table of Contents
+<!-- markdownlint-disable-next-line MD001 -->
+### Table of Contents
 
 - [The topology test that actually matters](#the-topology-test-that-actually-matters)
 - [VPC Peering: what it actually does](#vpc-peering-what-it-actually-does)

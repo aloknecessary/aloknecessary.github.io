@@ -16,6 +16,7 @@ series: "GitOps in Practice"
 series_order: 4
 ---
 
+<!-- markdownlint-disable-next-line MD001 -->
 ### Table of Contents
 
 - [The shape of the problem](#the-shape-of-the-problem)

@@ -24,7 +24,7 @@ This article examines the uncomfortable reality of private endpoint proliferatio
 
 <!--more-->
 
-## Table of Contents
+### Table of Contents
 
 - [Introduction](#introduction)
 - [The Private Endpoint Gold Rush](#the-private-endpoint-gold-rush)

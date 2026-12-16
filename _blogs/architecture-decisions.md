@@ -21,7 +21,7 @@ They fail because of **poor architectural decisions made too early, too late, or
 
 Over the years, I've seen teams invest months perfecting abstractions, frameworks, and tooling—only to struggle in production with scalability, operability, and cost. This post focuses on the architectural decisions that *actually* matter once your system leaves the whiteboard and starts serving real users.
 
-## Table of Contents
+### Table of Contents
 
 - [Introduction](#introduction)
 - [Choose Simplicity First, Scalability Second](#1-choose-simplicity-first-scalability-second)

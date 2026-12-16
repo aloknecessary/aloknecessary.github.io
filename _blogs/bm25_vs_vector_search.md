@@ -17,7 +17,8 @@ update_note: |
   - Corrected instruction-prefix guidance for `text-embedding-3` and the `ParentDocumentRetriever` attribution.
 ---
 
-## Table of Contents
+<!-- markdownlint-disable-next-line MD001 -->
+### Table of Contents
 
 - [Why This Decision Matters More Than You Think](#why-this-decision-matters-more-than-you-think)
 - [1. BM25 — The Probabilistic Workhorse](#1-bm25--the-probabilistic-workhorse)

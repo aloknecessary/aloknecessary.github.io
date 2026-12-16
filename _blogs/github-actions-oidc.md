@@ -24,7 +24,8 @@ OpenID Connect eliminates this problem at the architectural level. Instead of st
 
 The [Self-Hosted Runners on Kubernetes](/blogs/self-hosted-runners-kubernetes/) post covered OIDC-based cloud auth as a hardening layer without going into the implementation. The [Cloud Security Architecture](/blogs/cloud-security-architecture/) post outlined the pattern in the context of a broader security posture. This post is the full implementation: both providers, trust policy design, per-job role architecture, reusable workflow federation, and the migration path from static secrets you likely already have.
 
-## Table of Contents
+<!-- markdownlint-disable-next-line MD001 -->
+### Table of Contents
 
 - [How GitHub Actions OIDC Works](#how-github-actions-oidc-works)
 - [1. AWS Setup — OIDC Provider and IAM Role](#1-aws-setup--oidc-provider-and-iam-role)
