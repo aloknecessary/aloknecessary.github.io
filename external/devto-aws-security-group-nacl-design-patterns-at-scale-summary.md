@@ -122,7 +122,7 @@ For finding problems that already exist, two CLI queries go a long way — group
 The summary covers the core patterns. The full article goes deeper on:
 
 - Complete Terraform for all six patterns: the three-tier SG reference chain, the empty default group, the NACL with explicit deny and return-traffic rules
-- Cross-VPC and cross-account referencing limits — what works across peering vs. Transit Gateway, and the practical convention for managing cross-VPC CIDRs as prefix lists
+- Cross-VPC and cross-account referencing: what works across peering, the conditions for Transit Gateway security group referencing (inbound only, same Region, opt-in), and when to fall back to CIDRs managed as prefix lists
 - The CLI queries for auditing open and unused groups, with the caveat about groups referenced by rules but not attached to any interface
 - Using VPC Reachability Analyzer and Flow Logs together to distinguish a security group block from a NACL block
 

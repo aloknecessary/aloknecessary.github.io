@@ -2,7 +2,7 @@
 layout: blog
 title: "VPC Endpoints: Gateway vs Interface, and the AWS Traffic That Shouldn't Touch the Internet"
 date: 2026-09-21
-last_modified_at: 2026-10-14T14:19:37+05:30
+last_modified_at: 2026-12-15T12:28:42+05:30
 author: Alok Ranjan Daftuar
 description: "A practical guide to AWS VPC endpoints — how Gateway endpoints (S3, DynamoDB) and Interface endpoints (PrivateLink) work under the hood, when each is worth adding, and the failure modes that actually show up in production."
 excerpt: "Traffic to S3 and DynamoDB from a private subnet routes through a NAT gateway by default — and gets billed for it — unless you tell AWS it doesn't need to leave the VPC at all."
@@ -13,6 +13,10 @@ categories:
 tags: [vpc-endpoints, privatelink, gateway-endpoint, interface-endpoint, cost-optimization, aws, networking, terraform, security, nat-gateway]
 series: "AWS Network Architecture"
 series_order: 3
+update_note: |
+  - S3 and DynamoDB also offer Interface endpoints, which work from on-premises and other Regions.
+  - Corrected the cross-AZ item: Interface endpoint traffic has no inter-AZ data charge, so multi-AZ deployment is about resilience.
+  - Fixed the security group troubleshooting item (security groups are stateful; endpoints have no health check).
 ---
 
 Two articles ago, in [VPC Networking Fundamentals](/blogs/aws-vpc-networking-fundamentals/), I flagged a detail almost in passing: traffic from a private subnet to S3 routes through the NAT gateway by default, and gets billed per GB for the privilege, when a free alternative exists. The follow-up article on [VPC Peering vs Transit Gateway](/blogs/aws-vpc-peering-vs-transit-gateway/) mentioned it again in the context of a hub-and-spoke architecture. It's worth its own article, because the fix — VPC endpoints — is one of the highest-leverage, lowest-effort changes available in most AWS accounts, and the two flavors of endpoint work in genuinely different ways under the hood.
@@ -39,7 +43,7 @@ VPC endpoints solve this by giving AWS services a **private, in-VPC address path
 
 ## Gateway endpoints: a route table entry, nothing more
 
-Gateway endpoints exist for exactly two services: **S3 and DynamoDB**. A Gateway endpoint isn't a network device sitting in your VPC — it's a target you add to a route table, functioning conceptually like the `local` route or the IGW route, except it points at the AWS service directly.
+Gateway endpoints exist for exactly two services: **S3 and DynamoDB**. Both services also offer Interface endpoints, which are billed but reachable from on-premises over VPN or Direct Connect and from other Regions over peering or Transit Gateway. Gateway endpoints are not. A Gateway endpoint isn't a network device sitting in your VPC — it's a target you add to a route table, functioning conceptually like the `local` route or the IGW route, except it points at the AWS service directly.
 
 ```hcl
 resource "aws_vpc_endpoint" "s3" {
@@ -83,7 +87,7 @@ Gateway endpoints are associated with specific route tables, not with the whole 
 
 ## Interface endpoints: a real ENI, backed by PrivateLink
 
-Every other AWS service that supports VPC endpoints — Secrets Manager, ECR (both API and Docker registry), SQS, SNS, STS, CloudWatch Logs, Systems Manager, and dozens more — uses an **Interface endpoint**, which works completely differently from a Gateway endpoint. Rather than a route table entry, AWS provisions an actual **Elastic Network Interface** in a subnet you specify, with a private IP address from that subnet's range, backed by AWS PrivateLink.
+Almost every other AWS service that supports VPC endpoints — Secrets Manager, ECR (both API and Docker registry), SQS, SNS, STS, CloudWatch Logs, Systems Manager, and dozens more — uses an **Interface endpoint**, which works completely differently from a Gateway endpoint. Rather than a route table entry, AWS provisions an actual **Elastic Network Interface** in a subnet you specify, with a private IP address from that subnet's range, backed by AWS PrivateLink.
 
 ```hcl
 resource "aws_vpc_endpoint" "secretsmanager" {
@@ -143,7 +147,7 @@ Because a Gateway endpoint is a route table target, it doesn't introduce a new s
 | | Gateway Endpoint | Interface Endpoint |
 | --- | --- | --- |
 | Mechanism | Route table entry | ENI backed by PrivateLink |
-| Services supported | S3, DynamoDB only | Most other AWS services |
+| Services supported | S3, DynamoDB only | Most AWS services (S3 and DynamoDB too) |
 | Cost | Free | Hourly per AZ + per-GB processed |
 | Security control | Via existing SG/NACL on the instance | Own security group on the endpoint ENI |
 | DNS | No change needed | Private DNS override, if enabled |
@@ -154,12 +158,12 @@ Because a Gateway endpoint is a route table target, it doesn't introduce a new s
 Interface endpoints fail in a small, predictable set of ways, and it's worth knowing them before you're debugging one under pressure:
 
 - **Private DNS conflicts across accounts or VPCs sharing a Transit Gateway.** If two VPCs both have Interface endpoints for the same service with private DNS enabled, and they're connected via Transit Gateway or peering, DNS resolution can become ambiguous depending on which VPC's resolver handles the query — an instance in VPC-A might resolve the service name to VPC-B's endpoint ENI instead of its own. This is worth testing explicitly in any hub-and-spoke design rather than assuming it resolves correctly by default, since the fundamentals article's point about DNS not automatically following routing connectivity applies here too.
-- **Security group too narrow, blocking the endpoint's own health check or the client's ephemeral return traffic.** Since the Interface endpoint's security group is a real, instance-style security group, it needs to allow inbound HTTPS specifically from whatever's calling it — a security group that only permits a narrow CIDR and misses the actual calling subnet produces a connection timeout that looks identical to a NAT or routing failure, but is actually a security group issue at the endpoint itself, not at the calling instance.
-- **Endpoint deployed in the wrong AZ relative to the calling instance.** An Interface endpoint's ENI lives in a specific subnet in a specific AZ. If it's only deployed in AZ-a but calling instances are also in AZ-b and AZ-c, cross-AZ calls still work, but they incur cross-AZ data transfer charges on top of the endpoint's own per-GB cost — deploying the endpoint into every AZ that has calling instances is the fix, and it's a cost detail easy to miss since the endpoint still functions correctly with only one AZ, just at avoidable extra cost.
+- **Security group too narrow, blocking inbound HTTPS from the calling instances.** Since the Interface endpoint's security group is a real, instance-style security group, it needs to allow inbound HTTPS specifically from whatever's calling it — a security group that only permits a narrow CIDR and misses the actual calling subnet produces a connection timeout that looks identical to a NAT or routing failure, but is actually a security group issue at the endpoint itself, not at the calling instance.
+- **Endpoint deployed in the wrong AZ relative to the calling instance.** An Interface endpoint's ENI lives in a specific subnet in a specific AZ. If it's only deployed in AZ-a but calling instances are also in AZ-b and AZ-c, cross-AZ calls still work, and AWS doesn't charge inter-AZ data transfer for Interface endpoint traffic within a Region. The cost of a single-AZ endpoint is resilience, not money: if that AZ has a problem, instances in the other AZs lose the endpoint, and every call from them takes an extra cross-AZ hop. Deploying the endpoint into every AZ that has calling instances is the fix, at the price of one more hourly charge per AZ.
 - **`private_dns_enabled` set on the endpoint but a custom DHCP option set or resolver override on the VPC taking precedence.** If a VPC has custom DNS resolution configured — a Route 53 Resolver rule pointing elsewhere, for instance — the endpoint's private hosted zone override can be superseded, and traffic reverts to the public endpoint through NAT despite everything on the endpoint side being configured correctly. Worth checking VPC-level resolver configuration as a checklist item, not just the endpoint's own settings, when private DNS doesn't seem to be taking effect.
 
 ## What to do this week if you haven't already
 
 If there's one specific, low-risk action to take away from this article: add the S3 Gateway endpoint to every VPC with private subnets that touch S3 at all, today, if it isn't already there. There's no cost, no application change, and no meaningful downside — it's one of the few AWS changes that's close to strictly beneficial. Interface endpoints deserve the more deliberate, usage-data-driven evaluation described above, but the Gateway endpoint for S3 is close to a default-yes.
 
-> 📌 **Key Takeaway**: Gateway endpoints (S3, DynamoDB) are free route table entries with essentially no downside — enable them by default. Interface endpoints (everything else) are real, billed infrastructure with their own security group, and deserve real usage data before you add them broadly. Both exist to keep AWS-to-AWS traffic off the public internet path entirely, which is a security improvement as much as a cost one.
+> 📌 **Key Takeaway**: Gateway endpoints (S3, DynamoDB) are free route table entries with essentially no downside — enable them by default. Interface endpoints (most other services, and optionally S3 and DynamoDB) are real, billed infrastructure with their own security group, and deserve real usage data before you add them broadly. Both exist to keep AWS-to-AWS traffic off the public internet path entirely, which is a security improvement as much as a cost one.

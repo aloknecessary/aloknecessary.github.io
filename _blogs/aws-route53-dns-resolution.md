@@ -1,7 +1,7 @@
 ---
 title: "DNS in AWS: Route 53 Resolver, Private Hosted Zones, and Hybrid Resolution"
 date: 2026-10-21
-last_modified_at: 2026-10-21T12:12:26+05:30
+last_modified_at: 2026-12-15T12:28:42+05:30
 author: Alok Ranjan Daftuar
 description: "How DNS resolution actually works inside a VPC, and what has to be built deliberately to make it work across VPCs, accounts, and hybrid Azure/AWS environments using Route 53 Resolver and private hosted zones."
 excerpt: "Connectivity at the routing layer and name resolution are two separate problems, solved by two separate systems — and every earlier article in this series has been quietly deferring the second one."
@@ -12,6 +12,9 @@ categories:
 tags: [route53, dns, resolver, private-hosted-zone, hybrid-dns, privatelink]
 series: "AWS Network Architecture"
 series_order: 5
+update_note: |
+  - Added Route 53 Profiles for sharing zones, Resolver rules and DNS Firewall rule groups across VPCs and accounts.
+  - Fixed the Terraform comment: the VPC-owning account creates a cross-account zone association.
 ---
 
 <!-- markdownlint-disable-next-line MD001 -->
@@ -75,7 +78,8 @@ An instance in `vpc.main` resolving `db.internal.example.com` gets the private r
 This is the first real extension past the single-VPC default, and it's the piece that makes private hosted zones actually useful in a Shared VPC or centralized Transit Gateway architecture, both covered in the multi-account article. A private hosted zone can be associated with multiple VPCs — including VPCs in other AWS accounts, which is exactly the cross-account DNS gap the multi-account article flagged for the centralized Transit Gateway model specifically.
 
 ```hcl
-# In the zone-owning account
+# In the account that owns the spoke VPC, after the zone-owning
+# account has authorized it (see the CLI steps below)
 resource "aws_route53_zone_association" "spoke_a" {
   zone_id = aws_route53_zone.internal.zone_id
   vpc_id  = "vpc-0spokeA1234"
@@ -193,6 +197,8 @@ resource "aws_ram_principal_association" "org_share" {
 ```
 
 Sharing to the whole Organization ARN rather than individual account IDs — the same pattern used for the Transit Gateway share in the multi-account article — means a newly created spoke account can associate with the existing forwarding rule immediately, without a manual RAM step per new account. This is the standard shape for a centralized network account model generally: one team owns the Resolver endpoints, the Transit Gateway, and the shared private hosted zones; every other account just associates with what's already there.
+
+Route 53 Profiles package this pattern. A Profile groups private hosted zones, Resolver rules, DNS Firewall rule groups, Interface endpoints and query logging configurations. It can be shared through RAM and associated with many VPCs, so a change to the Profile reaches every associated VPC. With many spoke VPCs, one Profile association per VPC is easier to manage than separate zone and rule associations. Settings applied directly to a VPC take precedence over the Profile when both match the same name.
 
 ## Query logging and a note on DNSSEC
 

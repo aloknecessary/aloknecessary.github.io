@@ -58,7 +58,7 @@ Client ──TCP connection (same connection throughout)──> NLB ──> Targ
                                                             (NLB forwards, doesn't terminate)
 ```
 
-Two direct consequences: the backend sees the **client's actual source IP** by default — no `X-Forwarded-For` needed — and NLB can sustain millions of requests per second with single-digit-millisecond latency, because it isn't doing HTTP parsing or connection re-establishment.
+Two direct consequences: the backend can see the **client's actual source IP** — no `X-Forwarded-For` needed — and NLB can sustain millions of requests per second with single-digit-millisecond latency, because it isn't doing HTTP parsing or connection re-establishment.
 
 ```hcl
 resource "aws_lb" "network" {
@@ -83,7 +83,9 @@ resource "aws_lb_target_group" "tcp" {
 }
 ```
 
-NLB also supports assigning a **static Elastic IP per Availability Zone** — something ALB architecturally cannot do. This is the single most common reason teams choose NLB even for HTTP traffic: the static IP requirement alone rules out ALB regardless of everything else.
+Client IP preservation is on by default for instance-type targets. For IP-type targets on TCP or TLS target groups, like the one above, it's off by default: targets see the NLB's private IP unless you set `preserve_client_ip = "true"` or read the address from Proxy Protocol v2.
+
+NLB also supports assigning a **static Elastic IP per Availability Zone** — something ALB cannot do (an internet-facing ALB can use addresses from your own BYOIP range via IPAM, but not a fixed Elastic IP per AZ). This is the single most common reason teams choose NLB even for HTTP traffic: the static IP requirement alone rules out ALB regardless of everything else.
 
 ---
 
@@ -145,7 +147,7 @@ The asymmetric thresholds (2 to become healthy, 3 to become unhealthy) are delib
 
 ## Cross-zone load balancing: a cost detail that differs by type
 
-For ALB, cross-zone load balancing is **enabled by default and free**. For NLB, it is **disabled by default**, and enabling it incurs standard cross-AZ data transfer charges for any request forwarded to a target in a different AZ. This is worth being deliberate about specifically because NLB is often chosen for high-throughput workloads — exactly the situation where an unexpected cross-AZ data transfer bill shows up fastest.
+For ALB, cross-zone load balancing is **enabled by default and free**. For NLB (and GWLB), it is **disabled by default**, and enabling it incurs standard cross-AZ data transfer charges for any request forwarded to a target in a different AZ. This is worth being deliberate about specifically because NLB is often chosen for high-throughput workloads — exactly the situation where an unexpected cross-AZ data transfer bill shows up fastest.
 
 ---
 
@@ -155,8 +157,8 @@ For ALB, cross-zone load balancing is **enabled by default and free**. For NLB, 
 | --- | --- | --- | --- |
 | OSI layer | 7 (Application) | 4 (Transport) | 3 (Network) |
 | Connection handling | Terminates and re-establishes | Forwards, preserves end-to-end | Transparent redirect via GENEVE |
-| Protocols | HTTP, HTTPS, WebSocket | TCP, UDP, TLS passthrough | Any IP traffic |
-| Client source IP visible to backend | Via `X-Forwarded-For` only | Natively, by default | N/A |
+| Protocols | HTTP, HTTPS, WebSocket, gRPC | TCP, UDP, TLS (passthrough or termination), QUIC | Any IP traffic |
+| Client source IP visible to backend | Via `X-Forwarded-For` only | Natively for instance targets; for IP targets on TCP/TLS only with client IP preservation enabled | N/A |
 | Static IP support | No | Yes, per AZ | N/A |
 | Content-based routing | Yes (path, host, headers) | No | No |
 
@@ -168,7 +170,7 @@ The full post covers:
 
 - The complete decision framework restated as a single question — layer first, features second
 - The four most common production failure modes for each type (ALB 502s, NLB health check blind spots, GWLB return routing, missing source IP after switching types)
-- The "topic fan-out into per-consumer queues" pattern and when to reach for a log instead
-- Why "exactly-once" delivery guarantees are narrower than the name suggests across SQS FIFO, Service Bus, and Kafka transactions
+- Complete Terraform for all three types, including the GWLB endpoint and the HTTPS target group health check
+- The cross-zone cost model for each type and the full side-by-side comparison table
 
 **👉 [Load Balancer Internals: ALB vs NLB vs GWLB — Full Article](https://aloknecessary.in/blogs/aws-load-balancer-internals-alb-nlb-gwlb/?utm_source=devto&utm_medium=referral&utm_campaign=blog_syndication&utm_content=aws-load-balancer-internals-alb-nlb-gwlb)**

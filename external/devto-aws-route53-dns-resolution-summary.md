@@ -124,6 +124,8 @@ resource "aws_ram_principal_association" "org_share" {
 
 Sharing to the whole Organization ARN means a newly created spoke account can associate with the existing forwarding rule immediately, without a manual RAM step per new account.
 
+Route 53 Profiles package this pattern: a Profile groups private hosted zones, Resolver rules, DNS Firewall rule groups and query logging configurations, is shared through RAM, and is associated with many VPCs at once, so a change to the Profile reaches every associated VPC.
+
 ## The Failure Checklist
 
 DNS-across-boundaries failures share a common symptom — a name that resolves fine from one vantage point and fails from another. Check in this order:

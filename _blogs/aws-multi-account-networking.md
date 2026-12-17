@@ -1,7 +1,7 @@
 ---
 title: "Multi-Account AWS Networking: Shared VPC, RAM, and the Hub-and-Spoke Model"
 date: 2026-10-05
-last_modified_at: 2026-10-14T14:19:37+05:30
+last_modified_at: 2026-12-15T12:28:42+05:30
 author: Alok Ranjan Daftuar
 description: "Two models for multi-account AWS networking — Shared VPC and centralized Transit Gateway — answer the ownership question differently. This post maps the trade-offs, the failure modes, and when each model earns its complexity."
 excerpt: "Once an AWS Organization crosses a handful of accounts, the question stops being how to connect VPCs and becomes who owns the network at all. Shared VPC and centralized Transit Gateway answer that differently, and the choice compounds."
@@ -12,6 +12,9 @@ categories:
 tags: [multi-account, shared-vpc, aws-organizations, resource-access-manager, transit-gateway, hub-and-spoke, vpc, cidr, dns, aws-ram]
 series: "AWS Network Architecture"
 series_order: 4
+update_note: |
+  - Shared VPC owners can now share security groups with participants through RAM.
+  - Noted that shared Transit Gateway attachments need acceptance unless auto-accept is enabled, and added Route 53 Profiles for cross-account DNS.
 ---
 
 > The [VPC Peering vs Transit Gateway](/blogs/aws-vpc-peering-vs-transit-gateway/) article in this series covered how Transit Gateway shares across accounts through AWS Resource Access Manager, and treated that as a routing detail — one line, one RAM share, done. It undersold the decision. Once an AWS Organization has more than a handful of accounts, multi-account networking stops being a routing question and becomes an ownership question: who controls the VPC, who controls the route tables, and who's accountable when something in the shared network breaks. Two genuinely different models answer that question differently, and picking the wrong one early is expensive to unwind later.
@@ -72,7 +75,7 @@ Once shared, an engineer in account `222233334444` sees `subnet-shared-app-az-a`
 
 ### What stays centralized, and what doesn't
 
-The network account retains ownership of the VPC itself, its route tables, its NACLs, its Internet Gateway, its NAT gateways, and its VPC endpoints — spoke accounts cannot modify any of these, only launch resources into the subnets they've been given. Security groups are the one significant exception: **each account creates and manages its own security groups** for the resources it launches, even though those resources live in a shared subnet owned by a different account. This split — centralized routing and NACLs, decentralized security groups — is the detail that defines how Shared VPC actually feels operationally: the network team owns "can traffic reach this subnet at all," and application teams own "can this specific instance be reached," without either team needing write access to the other's layer.
+The network account retains ownership of the VPC itself, its route tables, its NACLs, its Internet Gateway, its NAT gateways, and its VPC endpoints — spoke accounts cannot modify any of these, only launch resources into the subnets they've been given. Security groups are the one significant exception: **each account creates and manages its own security groups** for the resources it launches, even though those resources live in a shared subnet owned by a different account. The VPC owner can also share its own security groups with participants through RAM (same Organization and Region, excluding the default security group), so a central team can manage them where that suits. This split — centralized routing and NACLs, decentralized security groups — is the detail that defines how Shared VPC actually feels operationally: the network team owns "can traffic reach this subnet at all," and application teams own "can this specific instance be reached," without either team needing write access to the other's layer.
 
 ### Where this model earns its complexity
 
@@ -112,7 +115,7 @@ resource "aws_ram_principal_association" "org_share" {
 
 Sharing to the whole Organization ARN (`data.aws_organizations_organization.this.arn`) rather than individual account IDs is worth calling out specifically — it means any new account added to the Organization automatically has the option to attach to the Transit Gateway without a manual RAM association step per new account, which matters a lot for an Organization that's still adding accounts regularly rather than one with a fixed, known set.
 
-In each spoke account, independently:
+In each spoke account, independently (the attachment waits in pending acceptance until the network account accepts it, unless the Transit Gateway sets `auto_accept_shared_attachments = "enable"`):
 
 ```hcl
 resource "aws_ec2_transit_gateway_vpc_attachment" "spoke" {
@@ -153,7 +156,7 @@ Both models inherit the same DNS caveat covered in the peering/TGW article: rout
 
 For Shared VPC, this is largely a non-issue — since spoke accounts are launching into subnets of the *same* VPC, standard VPC DNS resolution (the `.2` resolver address, or Route 53 Resolver if customized) already covers everything in the shared VPC uniformly, regardless of which account launched a given resource.
 
-For centralized Transit Gateway, each spoke account has its own VPC and, by default, its own DNS resolution scope. Cross-account private hosted zone resolution needs to be built deliberately — either through Route 53 Private Hosted Zone **association** across accounts (each spoke account's VPC explicitly associated with the shared services account's private hosted zone, which requires an authorization step from the zone-owning account) or through a centralized Route 53 Resolver with inbound/outbound endpoints in the shared services VPC, referenced by resolver rules in every spoke account. This is genuinely one of the more fiddly parts of the hub-and-spoke model to get right, and it's substantial enough that it's worth treating as its own planning task during initial Organization network design, not an afterthought added once the first cross-account DNS resolution failure shows up in production.
+For centralized Transit Gateway, each spoke account has its own VPC and, by default, its own DNS resolution scope. Cross-account private hosted zone resolution needs to be built deliberately — either through Route 53 Private Hosted Zone **association** across accounts (each spoke account's VPC explicitly associated with the shared services account's private hosted zone, which requires an authorization step from the zone-owning account) or through a centralized Route 53 Resolver with inbound/outbound endpoints in the shared services VPC, referenced by resolver rules in every spoke account. Route 53 Profiles can bundle private hosted zones, Resolver rules and DNS Firewall rule groups and share them with other accounts through RAM, which removes much of the per-VPC association work. Even so, this is one of the more fiddly parts of the hub-and-spoke model to get right, and it's substantial enough that it's worth treating as its own planning task during initial Organization network design, not an afterthought added once the first cross-account DNS resolution failure shows up in production.
 
 ## Troubleshooting: where multi-account networking actually breaks
 

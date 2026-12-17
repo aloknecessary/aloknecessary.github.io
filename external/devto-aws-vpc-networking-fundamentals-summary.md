@@ -97,7 +97,7 @@ Any one missing produces the same symptom: a silent timeout with no obvious poin
 
 ## NAT Gateway: outbound only
 
-A NAT gateway lives in a specific subnet in a specific AZ, performs source NAT for private instances, and has real hourly and per-GB cost. The packet walk for a private instance at `10.0.2.15` requesting a public registry:
+A standard (zonal) NAT gateway lives in a specific subnet in a specific AZ, performs source NAT for private instances, and has real hourly and per-GB cost. The packet walk for a private instance at `10.0.2.15` requesting a public registry:
 
 1. Private subnet route table: `0.0.0.0/0 → nat-0abc...`
 2. NAT gateway rewrites source to its own Elastic IP + ephemeral port
@@ -106,9 +106,9 @@ A NAT gateway lives in a specific subnet in a specific AZ, performs source NAT f
 
 Two distinct NAT translations — easy to collapse into one mental step, but they're separate resources doing separate jobs.
 
-**Why it lives in the public subnet:** the NAT gateway needs its own route to the IGW, so it must sit in a subnet whose route table already points to the IGW. The private subnet's route table then points `0.0.0.0/0` at the NAT gateway. Two different route tables, two different subnets, one resource bridging them.
+**Why it lives in the public subnet:** a zonal NAT gateway needs its own route to the IGW, so it must sit in a subnet whose route table already points to the IGW. The private subnet's route table then points `0.0.0.0/0` at the NAT gateway. Two different route tables, two different subnets, one resource bridging them.
 
-**HA pattern:** one NAT gateway per AZ, each AZ's private subnet routing to the NAT gateway in its own AZ. One NAT gateway for the whole VPC is cheaper but creates a single point of failure — if that AZ has an outage, every private subnet in every other AZ loses outbound internet access.
+**HA pattern:** one NAT gateway per AZ, each AZ's private subnet routing to the NAT gateway in its own AZ. One NAT gateway for the whole VPC is cheaper but creates a single point of failure — if that AZ has an outage, every private subnet in every other AZ loses outbound internet access. AWS now also offers a regional NAT gateway, which expands across AZs automatically behind a single NAT gateway ID and needs no public subnet. It doesn't support private NAT, so the zonal pattern still applies there.
 
 **Cost trap worth auditing:** traffic to S3 and DynamoDB from private subnets doesn't need to go through NAT at all if you use VPC Gateway Endpoints. Routing S3 traffic through NAT is billed per GB with no benefit over a free Gateway Endpoint.
 
@@ -121,7 +121,7 @@ The summary covers the core mental model. The full article goes deeper on:
 - The reverse-engineering formula for subnet sizing applied to autoscaling groups and EKS node groups, with the specific IP exhaustion failure mode explained
 - The full route table example with VPC peering and S3 Gateway Endpoint entries, and why most-specific-match matters for overlapping routes
 - IGW statelessness and why NACLs require explicit ephemeral port rules (`1024–65535`) that security groups handle automatically
-- NAT Gateway connection tracking limits: 55,000 concurrent connections per unique destination, `PortAllocationErrors` in CloudWatch as the signal, and when to reconsider architecture vs. adding more NAT gateways
+- NAT Gateway connection tracking limits: 55,000 concurrent connections per unique destination per NAT gateway IP address, `PortAllocationErrors` in CloudWatch as the signal, and when to reconsider architecture vs. adding more NAT gateways
 - The full security group vs. NACL comparison — stateful vs. stateless evaluation, allow-only vs. allow-and-deny, and why the default NACL and default security group behave differently out of the box
 
 **👉 [AWS VPC Networking Fundamentals — Full Article](https://aloknecessary.in/blogs/aws-vpc-networking-fundamentals/?utm_source=devto&utm_medium=referral&utm_campaign=blog_syndication&utm_content=aws-vpc-networking-fundamentals)**

@@ -1,7 +1,7 @@
 ---
 title: "AWS VPC Networking Fundamentals: VPCs, Subnets, CIDR, Route Tables, IGW, and NAT Gateways"
 date: 2026-08-21
-last_modified_at: 2026-10-14T14:19:37+05:30
+last_modified_at: 2026-12-15T12:28:42+05:30
 author: Alok Ranjan Daftuar
 description: "A ground-up mental model for AWS VPC networking — how CIDR math, subnet allocation, route tables, internet gateways, and NAT gateways connect into a single coherent system, with Terraform examples and production sizing guidance."
 excerpt: "A clear mental model for how VPCs, subnets, CIDR blocks, route tables, internet gateways, and NAT gateways fit together — and why route tables, not subnet names, decide what's actually public or private."
@@ -12,6 +12,9 @@ categories:
 tags: [vpc, subnets, cidr, route-tables, internet-gateway, nat-gateway, security-groups, aws, networking, terraform]
 series: "AWS Network Architecture"
 series_order: 1
+update_note: |
+  - Added regional NAT gateways (multi-AZ by default, no public subnet); zonal-only advice is now labelled as such.
+  - Corrected the NAT gateway security group row and clarified the 55,000-connection limit is per IP address.
 ---
 
 If you've worked with AWS for any length of time, you've probably provisioned a VPC from a Terraform module or a CloudFormation template without fully internalizing what each piece is doing. That's fine right up until something breaks — an instance that should be reachable isn't, or a private instance can't pull a package update — and you're left checking five different resources with no clear mental model of how they connect.
@@ -188,7 +191,7 @@ If you're running dual-stack with IPv6, note that IPv6 doesn't have the same pri
 
 ## NAT Gateway: outbound only
 
-A NAT gateway is a managed, AWS-operated resource that lives in a specific subnet in a specific Availability Zone and performs source NAT — rewriting the source IP of outbound packets from a private instance's private IP to the NAT gateway's own Elastic IP, then reversing that mapping for return traffic. Unlike the IGW, it's AZ-scoped, has real hourly and per-GB cost, and has real throughput characteristics.
+A NAT gateway is a managed, AWS-operated resource that lives in a specific subnet in a specific Availability Zone and performs source NAT — rewriting the source IP of outbound packets from a private instance's private IP to the NAT gateway's own Elastic IP, then reversing that mapping for return traffic. Unlike the IGW, a standard (zonal) NAT gateway is AZ-scoped, and every NAT gateway has real hourly and per-GB cost and real throughput characteristics. The regional option is covered under the HA tradeoff below.
 
 ### The packet walk
 
@@ -206,19 +209,19 @@ Two distinct NAT translations happen here, not one — it's easy to collapse the
 
 ### Why it lives in the public subnet
 
-This is a frequent source of confusion: the NAT gateway needs its own route to the IGW to reach the internet, so it must sit in a subnet whose route table already points to the IGW — a public subnet by definition. The private subnet's route table then points `0.0.0.0/0` at the NAT gateway itself. Two different route tables, two different subnets, one resource bridging them.
+This is a frequent source of confusion: the NAT gateway needs its own route to the IGW to reach the internet, so a zonal public NAT gateway must sit in a subnet whose route table already points to the IGW — a public subnet by definition. (A regional NAT gateway has its own route table and needs no public subnet.) The private subnet's route table then points `0.0.0.0/0` at the NAT gateway itself. Two different route tables, two different subnets, one resource bridging them.
 
 ### Connection tracking and limits worth knowing before production
 
 The NAT gateway maintains a connection table mapping private IP and port to its own Elastic IP and ephemeral port, per destination — this is what makes it stateful, not any action from a security group. A few hard limits matter for sizing:
 
-- **55,000 concurrent connections per unique destination**, not total. Many instances behind one NAT gateway all hitting the same destination — a single database endpoint or third-party API — can exhaust this per-destination limit well before total connection capacity is a concern.
+- **55,000 concurrent connections per unique destination, per NAT gateway IP address**, not total. Associating more IP addresses raises the limit (up to 8 on a zonal NAT gateway). Many instances behind one NAT gateway all hitting the same destination — a single database endpoint or third-party API — can exhaust this per-destination limit well before total connection capacity is a concern.
 - **5 Gbps baseline bandwidth, bursting to 100 Gbps**, scaling automatically. Consistent saturation is a signal to reconsider architecture — VPC endpoints, multiple NAT gateways — rather than simply provisioning more.
 - Ephemeral port exhaustion per destination shows up as `PortAllocationErrors` in CloudWatch — the metric to watch when outbound connections start failing under load.
 
 ### The HA and cost tradeoff
 
-A single NAT gateway is a single point of failure for its Availability Zone — AWS does not replicate one across AZs automatically. One NAT gateway for the whole VPC is the cheapest option, but if that AZ has an outage, every private subnet in every other AZ loses outbound internet access too, and you pay cross-AZ data transfer for traffic routed to it from other AZs. One NAT gateway per AZ, with each AZ's private subnet routing to the NAT gateway in its own AZ, is the standard production pattern — no cross-AZ dependency, no cross-AZ transfer charge, at roughly triple the hourly and data processing cost for a three-AZ VPC.
+A single NAT gateway is a single point of failure for its Availability Zone — AWS does not replicate one across AZs automatically. One NAT gateway for the whole VPC is the cheapest option, but if that AZ has an outage, every private subnet in every other AZ loses outbound internet access too, and you pay cross-AZ data transfer for traffic routed to it from other AZs. One NAT gateway per AZ, with each AZ's private subnet routing to the NAT gateway in its own AZ, is the standard production pattern — no cross-AZ dependency, no cross-AZ transfer charge, at roughly triple the hourly and data processing cost for a three-AZ VPC. AWS now also offers a regional NAT gateway, which expands across Availability Zones automatically behind a single NAT gateway ID and needs no public subnet to host it. It doesn't support private NAT, so the zonal pattern above still applies there.
 
 ### NAT Gateway versus NAT instance
 
@@ -227,7 +230,7 @@ A single NAT gateway is a single point of failure for its Availability Zone — 
 | Management | Fully managed by AWS | Self-managed EC2, patched by you |
 | High availability | Managed within its AZ | Built by you |
 | Bandwidth | Auto-scales to 100 Gbps | Capped by instance type |
-| Security group | Not applicable — not a real ENI | Standard EC2 security group applies |
+| Security group | Can't be associated with a NAT gateway; filter on the instances instead | Standard EC2 security group applies |
 | Cost model | Hourly plus per-GB processed | Instance cost only |
 
 NAT instances are effectively legacy advice at this point, worth using only for a specific reason like running custom traffic inspection on the NAT path itself. The managed NAT gateway is the correct default for nearly everyone.
