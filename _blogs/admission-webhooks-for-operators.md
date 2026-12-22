@@ -1,7 +1,7 @@
 ---
 title: "Admission Webhooks: Validating, Mutating, and the Failure Policy That Can Take Your Cluster Down"
-date: 2026-12-07
-last_modified_at: 2026-12-07T13:59:46+05:30
+date: 2026-12-22
+last_modified_at: 2026-12-22T14:24:46+05:30
 author: Alok Ranjan Daftuar
 description: "Every admission webhook is a synchronous dependency in the API server's write path. How to build validating and mutating webhooks with Kubebuilder, scope them so they can't wedge the cluster, and configure failure policy, certificates, and matchConditions correctly."
 excerpt: "Webhooks are for what the schema and CEL can't express, and every one is a synchronous dependency in the API server's write path. When you genuinely need one, how to build it, scope it, and keep it from blocking the writes your own controller needs to recover."
