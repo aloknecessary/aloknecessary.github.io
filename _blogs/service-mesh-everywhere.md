@@ -11,6 +11,7 @@ categories:
   - cloud
 tags: [kubernetes, service-mesh, istio, linkerd, cilium, mtls, cloud-native, devops, production, trade-offs]
 
+subcategory: architecture
 series: "Cloud Defaults Reconsidered"
 series_order: 3
 ---

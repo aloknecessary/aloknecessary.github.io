@@ -10,6 +10,7 @@ twitter_card: summary_large_image
 categories:
   - devops
 tags: [docker, github-actions, self-hosted-runner, redis, sql-server, portainer, ubuntu, dev-infra]
+subcategory: ci-cd-runners
 series: "DevOps & Platform Engineering"
 series_order: 4
 ---

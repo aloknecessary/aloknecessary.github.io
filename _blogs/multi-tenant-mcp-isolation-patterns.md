@@ -11,6 +11,7 @@ categories:
   - cloud
   - security
 tags: [mcp, kubernetes, multi-tenancy, security, aws, azure]
+subcategory: agent-infrastructure
 series: "Agentic Infrastructure"
 series_order: 4
 ---

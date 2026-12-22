@@ -10,6 +10,7 @@ twitter_card: summary_large_image
 categories:
   - cloud
 tags: [cloud-architecture, aws, azure, rds, multi-az, high-availability, cost-optimization, kubernetes, trade-offs, production]
+subcategory: architecture
 series: "Cloud Defaults Reconsidered"
 series_order: 2
 ---

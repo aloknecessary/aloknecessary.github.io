@@ -11,6 +11,7 @@ categories:
   - cloud
   - security
 tags: [security-groups, nacl, prefix-lists, firewall-manager, vpc-flow-logs, network-security]
+subcategory: networking
 series: "AWS Network Architecture"
 series_order: 8
 update_note: |

@@ -11,6 +11,9 @@ categories:
   - cloud
   - devops
 tags: [mcp, kubernetes, keda, autoscaling, karpenter, aws, azure]
+subcategory:
+  cloud: agent-infrastructure
+  devops: autoscaling
 series: "Agentic Infrastructure"
 series_order: 6
 update_note: |

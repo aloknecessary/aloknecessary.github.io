@@ -10,6 +10,7 @@ twitter_card: "summary_large_image"
 categories:
   - cloud
 tags: [kubernetes, cloud, modernisation, container-architecture, cloud-native, azure, aws, devops, production, strangler-fig]
+subcategory: architecture
 series: "Cloud Architecture"
 series_order: 3
 ---

@@ -12,6 +12,7 @@ categories:
   - devops
   - security
 tags: [argocd, gitops, kubernetes, secrets, external-secrets-operator, vault, sealed-secrets, platform-engineering, aws, security]
+subcategory: gitops
 series: "GitOps in Practice"
 series_order: 4
 ---

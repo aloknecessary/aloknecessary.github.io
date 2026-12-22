@@ -10,6 +10,7 @@ categories:
   - devops
   - security
 tags: [kubernetes, github-actions, devops, ci-cd, security, arc, container-security, cloud-architecture, platform-engineering, automation]
+subcategory: ci-cd-runners
 series: "DevOps & Platform Engineering"
 series_order: 3
 ---

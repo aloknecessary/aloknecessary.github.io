@@ -12,6 +12,7 @@ categories:
   - cloud
   - migration
 tags: [mgn, application-migration-service, replication, cutover, azure-to-aws, migration, terraform, ebs, ec2, cloud-migration]
+subcategory: migration
 series: "AWS Migration Playbook"
 series_order: 1
 ---

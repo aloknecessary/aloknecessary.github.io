@@ -11,6 +11,7 @@ categories:
   - cloud
   - networking
 tags: [alb, nlb, gwlb, load-balancing, aws, networking, target-groups, health-checks, terraform]
+subcategory: networking
 series: "AWS Network Architecture"
 series_order: 6
 update_note: |

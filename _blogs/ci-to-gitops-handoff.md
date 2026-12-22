@@ -10,6 +10,7 @@ twitter_card: "summary_large_image"
 categories:
   - devops
 tags: [argocd, gitops, kubernetes, github-actions, kargo, ci-cd, platform-engineering]
+subcategory: gitops
 series: "GitOps in Practice"
 series_order: 3
 ---

@@ -12,6 +12,7 @@ categories:
   - ai-engineering
   - cloud
 tags: [mcp, kubernetes, aws, azure, load-balancing, networking, platform-engineering, agents, distributed-systems, cloud-native]
+subcategory: agent-infrastructure
 series: "Agentic Infrastructure"
 series_order: 2
 ---

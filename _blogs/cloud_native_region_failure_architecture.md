@@ -10,6 +10,7 @@ twitter_card: summary_large_image
 categories:
   - cloud
 tags: [cloud-native, disaster-recovery, aws, azure, multi-region, high-availability, resilience, architecture, system-design, infrastructure]
+subcategory: architecture
 series: "Cloud Architecture"
 series_order: 2
 ---
