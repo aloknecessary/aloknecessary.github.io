@@ -5,8 +5,6 @@
   const ARROW_UP = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>';
 
   document.querySelectorAll('.tag-posts, .series-posts').forEach(ul => {
-    // Subcategory groups are already collapsible rows; show all their posts when opened
-    if (ul.closest('.tag-subgroup')) return;
     const limit = ul.classList.contains('series-posts') ? SERIES_LIMIT : TAG_LIMIT;
     const items = ul.querySelectorAll('li');
     if (items.length <= limit) return;

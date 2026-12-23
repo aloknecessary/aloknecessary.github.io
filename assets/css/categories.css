@@ -1,10 +1,10 @@
 /* ============================================================
    Categories page
    Each category is a card: neutral header band with an icon tile, content below.
-   Subcategory groups sit inside the card as stacked, collapsible rows.
-   Color is kept sparse: the accent appears on the icon tile, the count
-   badges, the subcategory dots and the open-row line. Cards, headers and
-   buttons stay neutral, which keeps this page distinct from the series page.
+   Cards with subcategory groups show them as tabs under the header.
+   Color is kept sparse: the accent appears on the icon tile, the header count
+   badge and the selected-tab fill. Cards, headers and buttons stay
+   neutral, which keeps this page distinct from the series page.
    Everything is scoped to .categories-page so tags.html and series.html
    (which share tags.css) are unaffected.
 ============================================================ */
@@ -130,104 +130,96 @@
   color: var(--text-primary);
 }
 
-/* ---------- Subcategory rows ---------- */
-/* Each group is a <details> row: closed it is one compact line (name, count,
-   chevron); open it shows its posts. Closed by default so a card stays short. */
+/* ---------- Subcategory tabs ---------- */
+/* Cards with groups show a tab bar under the header, one tab per group, and one
+   panel per tab. The panel lists posts like the flat cards do. Only the selected tab
+   is filled, with the card's accent (the domain palette), and it uses --on-accent
+   for its text so it stays readable in light and dark mode. Without JavaScript the
+   bar stays hidden and every panel shows under its own heading. */
 
-.tag-subgroups {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
+.tag-tabs {
+  margin-top: 0.25rem;
 }
 
-.tag-subgroup {
-  min-width: 0;
-  background: var(--bg-soft);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  transition: border-color 0.2s ease;
-}
-
-.tag-subgroup[open] {
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
-}
-
-.tag-subgroup > summary {
-  list-style: none;
-  cursor: pointer;
-  padding: 0.8rem 1.1rem;
-  border-radius: 10px;
-  transition: background 0.2s ease;
-}
-
-.tag-subgroup > summary::-webkit-details-marker {
+.tab-list {
   display: none;
 }
 
-.tag-subgroup > summary:hover {
-  background: var(--bg-card);
+.tabs-ready .tab-list {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+  overflow-x: auto;
+  overflow-y: hidden;   /* overflow-x alone makes the vertical axis scroll too */
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
 }
 
-.tag-subgroup > summary:focus-visible {
+/* Unselected tabs are plain text on the divider line; only the selected tab is filled */
+.tab-btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.7rem 0.95rem;
+  background: none;
+  border: 0;
+  border-radius: 8px 8px 0 0;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.tab-btn:hover {
+  color: var(--text-primary);
+}
+
+.tab-btn[aria-selected="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.tab-btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
-
-/* The line under the heading shows only while the group is open */
-.tag-subgroup[open] > summary {
-  border-bottom: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
-  border-radius: 10px 10px 0 0;
-}
-
-.tag-subgroup > .tag-posts {
-  margin: 0.1rem 0 0;
-  padding: 0 1.1rem 0.4rem;
-}
-
-.tag-subheading {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  scroll-margin-top: 80px;
-}
-
-.tag-subheading::before {
-  content: "";
-  flex-shrink: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-.tag-subheading .tag-count {
+.tab-btn .tag-count,
+.tab-panel-title .tag-count {
   margin-left: 0;
   color: var(--text-secondary);
   background: transparent;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--border);
 }
 
-/* Chevron: points down when closed, up when open */
-.tag-subheading::after {
-  content: "";
-  margin-left: auto;
-  flex-shrink: 0;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-right: 2px solid var(--text-secondary);
-  border-bottom: 2px solid var(--text-secondary);
-  transform: translateY(-2px) rotate(45deg);
-  transition: transform 0.2s ease;
+/* Count badge on the filled tab: a translucent chip in the tab's own text color */
+.tab-btn[aria-selected="true"] .tag-count {
+  color: var(--on-accent);
+  background: color-mix(in srgb, var(--on-accent) 18%, transparent);
+  border-color: transparent;
 }
 
-.tag-subgroup[open] .tag-subheading::after {
-  transform: translateY(2px) rotate(-135deg);
+.tab-panel[hidden] {
+  display: none;
 }
 
+.tab-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1rem 0 0.25rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.tabs-ready .tab-panel-title {
+  display: none;
+}
 /* ---------- Post rows: compact lines, not a box per post ---------- */
 
 .categories-page .tag-posts {
@@ -331,12 +323,9 @@
     height: 1.9rem;
   }
 
-  .tag-subgroup > summary {
-    padding: 0.75rem 0.9rem;
-  }
-
-  .tag-subgroup > .tag-posts {
-    padding: 0 0.9rem 0.3rem;
+  .tab-btn {
+    padding: 0.6rem 0.75rem;
+    font-size: 0.85rem;
   }
 
   .categories-page .tag-posts li {

@@ -57,38 +57,48 @@ layout: default
         {% assign subs = site.data.subcategories[category] %}
         {% if subs %}
           {% assign sub_slugs = subs | map: 'slug' %}
-        <div class="tag-subgroups">
-          {% for sub in subs %}
-            {% assign group_posts = "" | split: "" %}
-            {% for post in cat_posts %}
-              {% comment %} subcategory is a slug, or a map of parent category to slug. {% endcomment %}
-              {% assign eff_sub = post.subcategory[category] | default: post.subcategory %}
-              {% if eff_sub == sub.slug %}
-                {% assign group_posts = group_posts | push: post %}
+          {% assign tab_buttons = "" %}
+          {% capture tab_panels %}
+            {% for sub in subs %}
+              {% assign group_posts = "" | split: "" %}
+              {% for post in cat_posts %}
+                {% comment %} subcategory is a slug, or a map of parent category to slug. {% endcomment %}
+                {% assign eff_sub = post.subcategory[category] | default: post.subcategory %}
+                {% if eff_sub == sub.slug %}
+                  {% assign group_posts = group_posts | push: post %}
+                {% endif %}
+              {% endfor %}
+              {% assign group_count = group_posts | size %}
+              {% if group_count > 0 %}
+                {% assign tab_id = category | slugify | append: '-' | append: sub.slug %}
+                {% capture btn %}<button type="button" class="tab-btn" role="tab" id="tab-{{ tab_id }}" aria-controls="panel-{{ tab_id }}" aria-selected="false">{{ sub.name }} <span class="tag-count">{{ group_count }}</span></button>{% endcapture %}
+                {% assign tab_buttons = tab_buttons | append: btn %}
+            <div class="tab-panel" role="tabpanel" id="panel-{{ tab_id }}" aria-labelledby="tab-{{ tab_id }}">
+              <h3 class="tab-panel-title">{{ sub.name }} <span class="tag-count">{{ group_count }}</span></h3>
+              {% include category-post-list.html posts=group_posts %}
+            </div>
               {% endif %}
             {% endfor %}
-            {% assign group_count = group_posts | size %}
-            {% if group_count > 0 %}
-        <details class="tag-subgroup" id="{{ category | slugify }}-{{ sub.slug }}">
-          <summary><h3 class="tag-subheading">{{ sub.name }} <span class="tag-count">{{ group_count }}</span></h3></summary>
-          {% include category-post-list.html posts=group_posts %}
-        </details>
+            {% assign other_posts = "" | split: "" %}
+            {% for post in cat_posts %}
+              {% assign eff_sub = post.subcategory[category] | default: post.subcategory %}
+              {% unless sub_slugs contains eff_sub %}
+                {% assign other_posts = other_posts | push: post %}
+              {% endunless %}
+            {% endfor %}
+            {% assign other_count = other_posts | size %}
+            {% if other_count > 0 %}
+              {% capture btn %}<button type="button" class="tab-btn" role="tab" id="tab-{{ category | slugify }}-other" aria-controls="panel-{{ category | slugify }}-other" aria-selected="false">Other <span class="tag-count">{{ other_count }}</span></button>{% endcapture %}
+              {% assign tab_buttons = tab_buttons | append: btn %}
+            <div class="tab-panel" role="tabpanel" id="panel-{{ category | slugify }}-other" aria-labelledby="tab-{{ category | slugify }}-other">
+              <h3 class="tab-panel-title">Other <span class="tag-count">{{ other_count }}</span></h3>
+              {% include category-post-list.html posts=other_posts %}
+            </div>
             {% endif %}
-          {% endfor %}
-          {% assign other_posts = "" | split: "" %}
-          {% for post in cat_posts %}
-            {% assign eff_sub = post.subcategory[category] | default: post.subcategory %}
-            {% unless sub_slugs contains eff_sub %}
-              {% assign other_posts = other_posts | push: post %}
-            {% endunless %}
-          {% endfor %}
-          {% assign other_count = other_posts | size %}
-          {% if other_count > 0 %}
-        <details class="tag-subgroup" id="{{ category | slugify }}-other">
-          <summary><h3 class="tag-subheading">Other <span class="tag-count">{{ other_count }}</span></h3></summary>
-          {% include category-post-list.html posts=other_posts %}
-        </details>
-          {% endif %}
+          {% endcapture %}
+        <div class="tag-tabs">
+          <div class="tab-list" role="tablist" aria-label="{{ category | capitalize }} groups">{{ tab_buttons }}</div>
+          {{ tab_panels }}
         </div>
         {% else %}
           {% include category-post-list.html posts=cat_posts %}
@@ -112,4 +122,5 @@ layout: default
 
 <script src="{{ '/assets/js/tag-highlight.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/tag-sort.js' | relative_url }}"></script>
+<script src="{{ '/assets/js/category-tabs.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/tag-collapse.js' | relative_url }}"></script>
