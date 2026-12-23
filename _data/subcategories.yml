@@ -1,0 +1,29 @@
+# Subcategories: named groups shown inside a parent category on /categories/.
+#
+# Keyed by parent category. A post joins a group with `subcategory: <slug>` in
+# its front matter, and only when it belongs to the parent category.
+# Group order here is the display order. Posts in the parent category with no
+# (or an unknown) subcategory are listed under "Other".
+# Parent categories with no entry here render as a single flat list.
+
+cloud:
+  - slug: networking
+    name: "Networking"
+  - slug: migration
+    name: "Migration"
+  - slug: agent-infrastructure
+    name: "Agent Infrastructure"
+  - slug: architecture
+    name: "Architecture & Cost"
+
+devops:
+  - slug: gitops
+    name: "GitOps"
+  - slug: ci-cd-runners
+    name: "CI/CD & Runners"
+  - slug: kubernetes-operators
+    name: "Kubernetes Operators"
+  - slug: autoscaling
+    name: "Autoscaling"
+  - slug: platform-containers
+    name: "Platform & Containers"

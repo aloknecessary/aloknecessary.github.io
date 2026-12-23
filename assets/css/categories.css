@@ -1,0 +1,349 @@
+/* ============================================================
+   Categories page
+   Each category is a card: neutral header band with an icon tile, content below.
+   Subcategory groups sit inside the card as stacked, collapsible rows.
+   Color is kept sparse: the accent appears on the icon tile, the count
+   badges, the subcategory dots and the open-row line. Cards, headers and
+   buttons stay neutral, which keeps this page distinct from the series page.
+   Everything is scoped to .categories-page so tags.html and series.html
+   (which share tags.css) are unaffected.
+============================================================ */
+
+/* ---------- Category accent colors ----------
+   One accent per category, matched on data-name (the lowercase category slug).
+   Reuses the domain palette from main.css where a category maps to a series
+   domain. --on-accent is the text color that stays readable on the accent.
+   A category with no entry falls back to the primary blue. */
+
+.categories-page .tag-block {
+  --accent: var(--primary);
+  --on-accent: #fff;
+}
+
+.categories-page .tag-block[data-name="ai-engineering"]       { --accent: var(--domain-ai); }
+.categories-page .tag-block[data-name="cloud"]                { --accent: var(--domain-cloud); --on-accent: #1f2937; }
+.categories-page .tag-block[data-name="devops"]               { --accent: var(--domain-platform); }
+.categories-page .tag-block[data-name="distributed-systems"]  { --accent: var(--domain-distributed); }
+.categories-page .tag-block[data-name="networking"]           { --accent: var(--domain-networking); }
+.categories-page .tag-block[data-name="migration"]            { --accent: var(--cyan); --on-accent: #1f2937; }
+.categories-page .tag-block[data-name="security"]             { --accent: var(--error); }
+.categories-page .tag-block[data-name="software-engineering"] { --accent: #0d9488; }
+
+/* Dark theme accents are the lighter palette variants, so use dark text on them */
+[data-theme="dark"] .categories-page .tag-block {
+  --on-accent: #0b1220;
+}
+
+/* ---------- Card ---------- */
+
+.categories-page .tags-container {
+  gap: 1.5rem;
+}
+
+.categories-page .tag-block {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.25rem 1.5rem 1.5rem;
+  box-shadow: var(--shadow-soft);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Linked-to card (#category in the URL): outline the whole card in its accent */
+.categories-page .tag-block.active {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-hover);
+}
+
+/* ---------- Card title row ---------- */
+
+.categories-page .tag-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0 0 1rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 1.35rem;
+}
+
+/* main.css draws a thin accent bar beside every h2 with h2::before.
+   The icon tile replaces it, so hide the bar. */
+.categories-page .tag-heading::before {
+  display: none;
+}
+
+/* Icon tile: the SVG from category-icon.html on the category's accent color.
+   The icon is drawn in currentColor, so it takes --on-accent. */
+.categories-page .cat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.categories-page .cat-icon svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+/* Cancel the shared "active title" highlight from tags.css */
+.categories-page .tag-block.active > .tag-heading {
+  background: none;
+  color: inherit;
+  border-left: 0;
+  padding-left: 0;
+  margin-left: 0;
+}
+
+/* Neutral header band on every card, full width, so the title row reads as
+   separate from the content below (post list or subcategory rows). */
+.categories-page .tag-block > .tag-heading,
+.categories-page .tag-block.active > .tag-heading {
+  margin: -1.25rem -1.5rem 0.75rem;
+  padding: 0.9rem 1.5rem;
+  background: var(--bg-soft);
+  border-bottom: 1px solid var(--border);
+  border-radius: 13px 13px 0 0;
+}
+
+.categories-page .tag-heading .tag-count {
+  margin-left: 0;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.categories-page .tag-heading .inline-sort-btn {
+  margin-left: auto;
+  border-color: var(--border);
+  color: var(--text-secondary);
+}
+
+.categories-page .tag-heading .inline-sort-btn:hover {
+  border-color: var(--accent);
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+/* ---------- Subcategory rows ---------- */
+/* Each group is a <details> row: closed it is one compact line (name, count,
+   chevron); open it shows its posts. Closed by default so a card stays short. */
+
+.tag-subgroups {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.tag-subgroup {
+  min-width: 0;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  transition: border-color 0.2s ease;
+}
+
+.tag-subgroup[open] {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+}
+
+.tag-subgroup > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 0.8rem 1.1rem;
+  border-radius: 10px;
+  transition: background 0.2s ease;
+}
+
+.tag-subgroup > summary::-webkit-details-marker {
+  display: none;
+}
+
+.tag-subgroup > summary:hover {
+  background: var(--bg-card);
+}
+
+.tag-subgroup > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* The line under the heading shows only while the group is open */
+.tag-subgroup[open] > summary {
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  border-radius: 10px 10px 0 0;
+}
+
+.tag-subgroup > .tag-posts {
+  margin: 0.1rem 0 0;
+  padding: 0 1.1rem 0.4rem;
+}
+
+.tag-subheading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  scroll-margin-top: 80px;
+}
+
+.tag-subheading::before {
+  content: "";
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.tag-subheading .tag-count {
+  margin-left: 0;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid var(--accent);
+}
+
+/* Chevron: points down when closed, up when open */
+.tag-subheading::after {
+  content: "";
+  margin-left: auto;
+  flex-shrink: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid var(--text-secondary);
+  border-bottom: 2px solid var(--text-secondary);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.2s ease;
+}
+
+.tag-subgroup[open] .tag-subheading::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+/* ---------- Post rows: compact lines, not a box per post ---------- */
+
+.categories-page .tag-posts {
+  gap: 0;
+}
+
+.categories-page .tag-posts li {
+  padding: 0.85rem 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+}
+
+.categories-page .tag-posts li:last-child {
+  border-bottom: 0;
+}
+
+.categories-page .tag-posts li:hover {
+  border-color: var(--border);
+  box-shadow: none;
+  transform: none;
+}
+
+.categories-page .tag-posts li:hover a {
+  color: var(--primary);
+}
+
+.categories-page .tag-posts a {
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.categories-page .tag-posts .post-date {
+  font-size: 0.78rem;
+}
+
+/* ---------- "+N more": hide by row count, not by pixel height ---------- */
+/* show-more.css caps height at 290px, which suits boxed rows. These rows are
+   shorter and wrap differently per card, so count them instead. */
+
+.categories-page .tag-posts.collapsed {
+  max-height: none;
+  overflow: visible;
+}
+
+.categories-page .tag-posts.collapsed::after {
+  display: none;
+}
+
+.categories-page .tag-posts.collapsed li:nth-child(n+5) {
+  display: none;
+}
+
+.categories-page .show-more-bar {
+  margin-top: 0.35rem;
+  padding: 0.35rem 0 0.4rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* ---------- Skeleton loader matches the card shape ---------- */
+
+.categories-page .tag-skeleton-block {
+  padding: 1.25rem 1.5rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+/* ---------- Mobile ---------- */
+
+@media (max-width: 767px) {
+  .categories-page .tags-container {
+    gap: 1.1rem;
+  }
+
+  .categories-page .tag-block {
+    padding: 1rem 1rem 1.1rem;
+    border-radius: 12px;
+  }
+
+  .categories-page .tag-heading {
+    margin-bottom: 0.8rem;
+    padding-bottom: 0.7rem;
+    font-size: 1.2rem;
+  }
+
+  .categories-page .tag-block > .tag-heading,
+  .categories-page .tag-block.active > .tag-heading {
+    margin: -1rem -1rem 0.6rem;
+    padding: 0.7rem 1rem;
+    border-radius: 11px 11px 0 0;
+  }
+
+  .categories-page .cat-icon {
+    width: 1.9rem;
+    height: 1.9rem;
+  }
+
+  .tag-subgroup > summary {
+    padding: 0.75rem 0.9rem;
+  }
+
+  .tag-subgroup > .tag-posts {
+    padding: 0 0.9rem 0.3rem;
+  }
+
+  .categories-page .tag-posts li {
+    padding: 0.75rem 0;
+  }
+
+  .categories-page .tag-posts .post-date {
+    align-self: flex-start;
+  }
+}
