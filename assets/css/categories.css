@@ -181,7 +181,7 @@
 
 .tab-btn[aria-selected="true"] {
   background: var(--accent);
-  color: var(--on-accent);
+  color: var(--tab-on, var(--on-accent));
 }
 
 .tab-btn:focus-visible {
@@ -198,9 +198,20 @@
 
 /* Count badge on the filled tab: a translucent chip in the tab's own text color */
 .tab-btn[aria-selected="true"] .tag-count {
-  color: var(--on-accent);
-  background: color-mix(in srgb, var(--on-accent) 18%, transparent);
+  color: var(--tab-on, var(--on-accent));
+  background: color-mix(in srgb, var(--tab-on, var(--on-accent)) 18%, transparent);
   border-color: transparent;
+}
+
+/* Cloud's amber would normally take dark text. Its selected tab uses white like the other
+   cards do in light mode. In dark mode all accents are lighter shades with dark text, so
+   Cloud goes back to --on-accent there. */
+.categories-page .tag-block[data-name="cloud"] {
+  --tab-on: #fff;
+}
+
+[data-theme="dark"] .categories-page .tag-block[data-name="cloud"] {
+  --tab-on: var(--on-accent);
 }
 
 .tab-panel[hidden] {
