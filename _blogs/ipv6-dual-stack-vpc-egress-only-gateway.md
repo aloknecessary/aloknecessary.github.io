@@ -11,7 +11,6 @@ categories:
   - cloud
   - networking
 tags: [ipv6, dual-stack, egress-only-internet-gateway, nat64, vpc, ipv4-costs]
-subcategory: networking
 series: "AWS Network Architecture"
 series_order: 9
 ---

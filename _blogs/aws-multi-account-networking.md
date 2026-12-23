@@ -11,7 +11,6 @@ categories:
   - cloud
   - networking
 tags: [multi-account, shared-vpc, aws-organizations, resource-access-manager, transit-gateway, hub-and-spoke, vpc, cidr, dns, aws-ram]
-subcategory: networking
 series: "AWS Network Architecture"
 series_order: 4
 update_note: |

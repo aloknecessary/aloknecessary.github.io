@@ -11,7 +11,6 @@ categories:
   - migration
   - cloud
 tags: [azure-serial-console, boot-loop, grub, linux-azure, kernel, recovery]
-subcategory: migration
 series: "AWS Migration Playbook"
 series_order: 3
 ---

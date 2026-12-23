@@ -9,7 +9,7 @@ keywords: "security groups, nacl, aws, vpc, prefix lists, firewall manager, vpc 
 twitter_card: "summary_large_image"
 categories:
   - cloud
-  - security
+  - networking
 tags: [security-groups, nacl, prefix-lists, firewall-manager, vpc-flow-logs, network-security]
 subcategory: networking
 series: "AWS Network Architecture"

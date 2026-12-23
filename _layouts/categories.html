@@ -61,24 +61,48 @@ layout: default
           {% for sub in subs %}
             {% assign group_posts = "" | split: "" %}
             {% for post in cat_posts %}
-              {% comment %} subcategory is a slug, or a map of parent category to slug. {% endcomment %}
-              {% assign eff_sub = post.subcategory[category] | default: post.subcategory %}
-              {% if eff_sub == sub.slug %}
-                {% assign group_posts = group_posts | push: post %}
+              {% if sub.link %}
+                {% comment %} Linked group: members are the posts that also carry the linked category. {% endcomment %}
+                {% if post.categories contains sub.link %}
+                  {% assign group_posts = group_posts | push: post %}
+                {% endif %}
+              {% else %}
+                {% comment %} subcategory is a slug, or a map of parent category to slug. {% endcomment %}
+                {% assign eff_sub = post.subcategory[category] | default: post.subcategory %}
+                {% if eff_sub == sub.slug %}
+                  {% assign group_posts = group_posts | push: post %}
+                {% endif %}
               {% endif %}
             {% endfor %}
             {% assign group_count = group_posts | size %}
             {% if group_count > 0 %}
+              {% if sub.link %}
+        <a class="tag-subgroup tag-subgroup--link" id="{{ category | slugify }}-{{ sub.slug }}" href="#{{ sub.link | slugify }}">
+          <h3 class="tag-subheading">{{ sub.name }} <span class="tag-count">{{ group_count }}</span><span class="subgroup-note">Own category</span></h3>
+        </a>
+              {% else %}
         <details class="tag-subgroup" id="{{ category | slugify }}-{{ sub.slug }}">
           <summary><h3 class="tag-subheading">{{ sub.name }} <span class="tag-count">{{ group_count }}</span></h3></summary>
           {% include category-post-list.html posts=group_posts %}
         </details>
+              {% endif %}
             {% endif %}
           {% endfor %}
           {% assign other_posts = "" | split: "" %}
           {% for post in cat_posts %}
             {% assign eff_sub = post.subcategory[category] | default: post.subcategory %}
-            {% unless sub_slugs contains eff_sub %}
+            {% assign placed = false %}
+            {% if sub_slugs contains eff_sub %}
+              {% assign placed = true %}
+            {% endif %}
+            {% for sub in subs %}
+              {% if sub.link %}
+                {% if post.categories contains sub.link %}
+                  {% assign placed = true %}
+                {% endif %}
+              {% endif %}
+            {% endfor %}
+            {% unless placed %}
               {% assign other_posts = other_posts | push: post %}
             {% endunless %}
           {% endfor %}

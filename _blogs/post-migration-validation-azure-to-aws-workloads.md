@@ -11,7 +11,6 @@ categories:
   - cloud
   - migration
 tags: [aws-mgn, validation, post-migration, azure-to-aws, ebs, observability, aws, migration, cloud-native]
-subcategory: migration
 series: "AWS Migration Playbook"
 series_order: 6
 update_note: |

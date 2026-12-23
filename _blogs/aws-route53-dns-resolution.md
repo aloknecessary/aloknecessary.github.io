@@ -11,7 +11,6 @@ categories:
   - cloud
   - networking
 tags: [route53, dns, resolver, private-hosted-zone, hybrid-dns, privatelink]
-subcategory: networking
 series: "AWS Network Architecture"
 series_order: 5
 update_note: |

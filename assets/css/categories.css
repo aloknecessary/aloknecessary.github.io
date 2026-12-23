@@ -228,6 +228,54 @@
   transform: translateY(2px) rotate(-135deg);
 }
 
+/* Linked group: a row that points to another category's card instead of listing
+   the same posts again. Same look as a closed row, with an arrow and a short note. */
+.tag-subgroup--link {
+  display: block;
+  padding: 0.8rem 1.1rem;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.tag-subgroup--link:hover {
+  background: var(--bg-card);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  text-decoration: none;
+}
+
+.tag-subgroup--link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.tag-subgroup--link .tag-subheading::after {
+  margin-left: 0.25rem;
+  transform: translateX(-2px) rotate(-45deg);
+}
+
+.subgroup-note {
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+@media (max-width: 480px) {
+  .subgroup-note {
+    display: none;
+  }
+
+  .tag-subgroup--link .tag-subheading::after {
+    margin-left: auto;
+  }
+}
+
+/* A card linked to from a pointer row should land clear of the fixed nav */
+.categories-page .tag-block {
+  scroll-margin-top: 80px;
+}
+
 /* ---------- Post rows: compact lines, not a box per post ---------- */
 
 .categories-page .tag-posts {

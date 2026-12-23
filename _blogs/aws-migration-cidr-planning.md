@@ -11,7 +11,6 @@ categories:
   - cloud
   - migration
 tags: [cidr, vnet, vpc, mgn, azure-to-aws, network-planning]
-subcategory: migration
 series: "AWS Migration Playbook"
 series_order: 4
 ---
