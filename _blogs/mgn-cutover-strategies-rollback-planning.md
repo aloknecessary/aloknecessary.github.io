@@ -11,6 +11,7 @@ categories:
   - cloud
   - migration
 tags: [aws-mgn, cutover, rollback, migration, dns, azure, aws]
+subcategory: migration
 series: "AWS Migration Playbook"
 series_order: 5
 ---

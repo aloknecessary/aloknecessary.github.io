@@ -11,6 +11,7 @@ categories:
   - cloud
   - migration
 tags: [aws-mgn, ubuntu, kernel, ena-driver, azure-to-aws, linux-azure, linux-generic, cloud-init, walinuxagent, nitro]
+subcategory: migration
 series: "AWS Migration Playbook"
 series_order: 2
 ---

@@ -1,28 +1,22 @@
 # Subcategories: named groups shown inside a parent category on /categories/.
 #
-# Keyed by parent category. Group order here is the display order. Posts in the
-# parent category that match no group are listed under "Other". A parent with no
-# entry here renders as one flat list.
+# Keyed by parent category. The order here is the display order. A post joins a
+# group with `subcategory: <slug>` in its front matter. Posts in the parent that
+# match no group are listed under "Other". A parent with no entry here renders as
+# one flat list.
 #
-# Two kinds of group:
+# A post that sits in two parents can name one group per parent with a map:
+#   subcategory: { cloud: agent-infrastructure, devops: autoscaling }
 #
-# 1. A regular group. A post joins it with `subcategory: <slug>` in its front matter.
-#    A post that sits in two parents can name one group per parent with a map:
-#      subcategory: { cloud: agent-infrastructure, devops: autoscaling }
-#
-# 2. A linked group (`link: <category>`). The group is a row that points to that
-#    top-level category's own card, so the same posts are not listed twice. Its
-#    members are the posts in the parent that also carry that category, so a post
-#    needs no `subcategory` for it: `categories: [cloud, networking]` is enough.
-#    This works the same for series posts and standalone posts.
+# A post may appear in both a top-level category card and a group of another
+# category (for example Cloud > Networking and the Networking card). That is
+# intended: each is a different way to browse to the same article.
 
 cloud:
   - slug: networking
     name: "Networking"
-    link: networking
   - slug: migration
     name: "Migration"
-    link: migration
   - slug: agent-infrastructure
     name: "Agent Infrastructure"
   - slug: architecture
