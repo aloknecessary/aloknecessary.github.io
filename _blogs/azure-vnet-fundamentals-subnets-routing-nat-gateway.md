@@ -21,7 +21,7 @@ The shortcut for anyone arriving from AWS is to translate: VNet is VPC, subnet i
 This article covers the foundations the rest of this series builds on: address space, subnets, the routing model, outbound access, and a short section on IPv6. It's written for someone starting fresh on Azure, with side notes for readers who know the [AWS VPC fundamentals](/blogs/aws-vpc-networking-fundamentals/) and want the mapping.
 
 ## A VNet is regional, and subnets span zones
-|  |
+
 A virtual network is scoped to a **region and a subscription**. Inside it, a **subnet is not tied to an availability zone**. A subnet exists across all the zones in its region, and zone placement is a property of the resources you deploy into it: a VM or a public IP is zonal, or zone-redundant, independent of which subnet it sits in.
 
 This is the first real difference from AWS, where a subnet lives in exactly one AZ and a three-AZ design needs three subnets per tier. On Azure, a tier is usually one subnet, and you spread resources across zones within it.
@@ -100,7 +100,7 @@ Because subnets span zones, the plan is shorter than its AWS equivalent. A reaso
 Sizing the app tier generously matters for container platforms. With AKS in the traditional Azure CNI mode, pods draw addresses from the VNet subnet, so pod density consumes address space quickly, the same exhaustion risk the AWS series flagged for EKS. Overlay networking modes keep pod addresses out of the subnet, but check which mode a cluster uses before sizing.
 
 If this network will ever connect to another environment, check its range against everything else you run. Overlapping address spaces block peering and hybrid connectivity outright, which is the central point of [CIDR planning for Azure-to-AWS migrations](/blogs/aws-migration-cidr-planning/).
-|  |
+
 ## Routing: system routes you didn't create
 
 Every subnet starts with a set of **system routes**, created automatically. This is the part with no clean AWS analogue, so it's worth knowing exactly what's there:
