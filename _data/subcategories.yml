@@ -1,16 +1,31 @@
-# Subcategories: named groups shown inside a parent category on /categories/.
+# Subcategories: the cards on /categories/ below the top level.
 #
-# Keyed by parent category. The order here is the display order. A post joins a
-# group with `subcategory: <slug>` in its front matter. Posts in the parent that
-# match no group are listed under "Other". A parent with no entry here renders as
-# one flat list.
+# The page shows one level of cards, each a topic with a breadcrumb title and the
+# color of its top-level category: "Cloud › Networking", "DevOps › GitOps", and
+# plain "Security" for a category with no groups here. A post joins a group with
+# `subcategory: <slug>` in its front matter. Posts in a parent that match no group
+# go in the parent's own card ("DevOps").
 #
-# A post that sits in two parents can name one group per parent with a map:
+# A post in two parents can name one group per parent with a map:
 #   subcategory: { cloud: agent-infrastructure, devops: autoscaling }
 #
-# A post may appear in both a top-level category card and a group of another
-# category (for example Cloud > Networking and the Networking card). That is
-# intended: each is a different way to browse to the same article.
+# A group whose slug is also a top-level category (networking, migration) is that
+# category. All its posts go to the one card "Cloud › Networking"; there is no
+# separate Networking card.
+#
+# A group with fewer than 3 posts folds into its parent card, so thin cards do not
+# appear. It gets its own card once it reaches 3.
+#
+# Third level, for when a group grows: add `groups` under it and use a path as the
+# subcategory, e.g. `subcategory: networking/aws` gives "Cloud › Networking › AWS".
+# Posts that only say `networking` stay in "Cloud › Networking".
+#   - slug: networking
+#     name: "Networking"
+#     groups:
+#       - slug: aws
+#         name: "AWS"
+#       - slug: azure
+#         name: "Azure"
 
 cloud:
   - slug: networking

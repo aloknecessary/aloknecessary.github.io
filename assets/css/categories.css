@@ -1,16 +1,16 @@
 /* ============================================================
    Categories page
-   Each category is a card: neutral header band with an icon tile, content below.
-   Cards with subcategory groups show them as tabs under the header.
-   Color is kept sparse: the accent appears on the icon tile, the header count
-   badge and the selected-tab fill. Cards, headers and buttons stay
-   neutral, which keeps this page distinct from the series page.
-   Everything is scoped to .categories-page so tags.html and series.html
-   (which share tags.css) are unaffected.
+   One level of cards. Each card is a topic with a breadcrumb title
+   (Cloud › Networking) and the color of its top-level category, which ties
+   sibling cards together wherever the sort puts them. Color is kept sparse: the
+   accent appears on the icon tile and the count badge; cards, headers and
+   buttons stay neutral. Everything is scoped to .categories-page so
+   tags.html and series.html (which share tags.css) are unaffected.
 ============================================================ */
 
 /* ---------- Category accent colors ----------
-   One accent per category, matched on data-name (the lowercase category slug).
+   One accent per top-level category, matched on data-root (its slug), so every
+   card in a family (Cloud › Networking, Cloud › Migration) shares one color.
    Reuses the domain palette from main.css where a category maps to a series
    domain. --on-accent is the text color that stays readable on the accent.
    A category with no entry falls back to the primary blue. */
@@ -20,14 +20,14 @@
   --on-accent: #fff;
 }
 
-.categories-page .tag-block[data-name="ai-engineering"]       { --accent: var(--domain-ai); }
-.categories-page .tag-block[data-name="cloud"]                { --accent: var(--domain-cloud); --on-accent: #1f2937; }
-.categories-page .tag-block[data-name="devops"]               { --accent: var(--domain-platform); }
-.categories-page .tag-block[data-name="distributed-systems"]  { --accent: var(--domain-distributed); }
-.categories-page .tag-block[data-name="networking"]           { --accent: var(--domain-networking); }
-.categories-page .tag-block[data-name="migration"]            { --accent: var(--cyan); --on-accent: #1f2937; }
-.categories-page .tag-block[data-name="security"]             { --accent: var(--error); }
-.categories-page .tag-block[data-name="software-engineering"] { --accent: #0d9488; }
+.categories-page .tag-block[data-root="ai-engineering"]       { --accent: var(--domain-ai); }
+.categories-page .tag-block[data-root="cloud"]                { --accent: var(--domain-cloud); --on-accent: #1f2937; }
+.categories-page .tag-block[data-root="devops"]               { --accent: var(--domain-platform); }
+.categories-page .tag-block[data-root="distributed-systems"]  { --accent: var(--domain-distributed); }
+.categories-page .tag-block[data-root="networking"]           { --accent: var(--domain-networking); }
+.categories-page .tag-block[data-root="migration"]            { --accent: var(--cyan); --on-accent: #1f2937; }
+.categories-page .tag-block[data-root="security"]             { --accent: var(--error); }
+.categories-page .tag-block[data-root="software-engineering"] { --accent: #0d9488; }
 
 /* Dark theme accents are the lighter palette variants, so use dark text on them */
 [data-theme="dark"] .categories-page .tag-block {
@@ -41,6 +41,7 @@
 }
 
 .categories-page .tag-block {
+  scroll-margin-top: 80px;
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -130,107 +131,32 @@
   color: var(--text-primary);
 }
 
-/* ---------- Subcategory tabs ---------- */
-/* Cards with groups show a tab bar under the header, one tab per group, and one
-   panel per tab. The panel lists posts like the flat cards do. Only the selected tab
-   is filled, with the card's accent (the domain palette), and it uses --on-accent
-   for its text so it stays readable in light and dark mode. Without JavaScript the
-   bar stays hidden and every panel shows under its own heading. */
+/* ---------- Breadcrumb title ---------- */
+/* Parent levels are muted, the card's own level is in full color */
 
-.tag-tabs {
-  margin-top: 0.25rem;
-}
-
-.tab-list {
-  display: none;
-}
-
-.tabs-ready .tab-list {
-  display: flex;
-  gap: 0.25rem;
-  margin-bottom: 0.5rem;
-  overflow-x: auto;
-  overflow-y: hidden;   /* overflow-x alone makes the vertical axis scroll too */
-  border-bottom: 1px solid var(--border);
-  scrollbar-width: thin;
-  -webkit-overflow-scrolling: touch;
-}
-
-/* Unselected tabs are plain text on the divider line; only the selected tab is filled */
-.tab-btn {
+.categories-page .crumbs {
   display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.7rem 0.95rem;
-  background: none;
-  border: 0;
-  border-radius: 8px 8px 0 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.45rem;
+  min-width: 0;
+}
+
+.categories-page .crumb {
   color: var(--text-secondary);
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease;
+  font-weight: 500;
 }
 
-.tab-btn:hover {
+.categories-page .crumb-current {
   color: var(--text-primary);
+  font-weight: 700;
 }
 
-.tab-btn[aria-selected="true"] {
-  background: var(--accent);
-  color: var(--tab-on, var(--on-accent));
-}
-
-.tab-btn:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-.tab-btn .tag-count,
-.tab-panel-title .tag-count {
-  margin-left: 0;
+.categories-page .crumb-sep {
   color: var(--text-secondary);
-  background: transparent;
-  border: 1px solid var(--border);
+  font-weight: 400;
 }
 
-/* Count badge on the filled tab: a translucent chip in the tab's own text color */
-.tab-btn[aria-selected="true"] .tag-count {
-  color: var(--tab-on, var(--on-accent));
-  background: color-mix(in srgb, var(--tab-on, var(--on-accent)) 18%, transparent);
-  border-color: transparent;
-}
-
-/* Cloud's amber would normally take dark text. Its selected tab uses white like the other
-   cards do in light mode. In dark mode all accents are lighter shades with dark text, so
-   Cloud goes back to --on-accent there. */
-.categories-page .tag-block[data-name="cloud"] {
-  --tab-on: #fff;
-}
-
-[data-theme="dark"] .categories-page .tag-block[data-name="cloud"] {
-  --tab-on: var(--on-accent);
-}
-
-.tab-panel[hidden] {
-  display: none;
-}
-
-.tab-panel-title {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 1rem 0 0.25rem;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.tabs-ready .tab-panel-title {
-  display: none;
-}
 /* ---------- Post rows: compact lines, not a box per post ---------- */
 
 .categories-page .tag-posts {
@@ -332,11 +258,6 @@
   .categories-page .cat-icon {
     width: 1.9rem;
     height: 1.9rem;
-  }
-
-  .tab-btn {
-    padding: 0.6rem 0.75rem;
-    font-size: 0.85rem;
   }
 
   .categories-page .tag-posts li {

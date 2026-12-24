@@ -33,9 +33,17 @@ layout: default
 
   <!-- Categories Content -->
   <div id="tags-content" class="hidden">
-    {% assign category_list = "" | split: "" %}
+    {% comment %}
+      One level of cards. Each card is a topic with a breadcrumb title
+      (Cloud › Networking, Cloud › Networking › AWS) and the color of its top-level
+      category. The sort buttons order all cards freely; the color ties siblings
+      together. A group with fewer than min_card posts folds into its parent card.
+      See guidelines.md.
+    {% endcomment %}
+    {% assign min_card = 3 %}
     {% assign sorted_posts = site.blogs | sort: 'date' | reverse %}
 
+    {% assign category_list = "" | split: "" %}
     {% for post in sorted_posts %}
       {% for category in post.categories %}
         {% unless category_list contains category %}
@@ -44,67 +52,115 @@ layout: default
       {% endfor %}
     {% endfor %}
 
-    {% assign sorted_categories = category_list | sort %}
-    
-    <div class="tags-container">
-      {% for category in sorted_categories %}
-        {% assign cat_posts = sorted_posts | where_exp: 'p', 'p.categories contains category' %}
-        {% assign count = cat_posts | size %}
-        {% assign latest_date = cat_posts | map: 'date' | sort | last | date: '%Y-%m-%d' %}
-      <div class="tag-block" id="{{ category | slugify }}" data-date="{{ latest_date }}" data-count="{{ count }}" data-name="{{ category | downcase }}">
-        <h2 class="tag-heading">{% include category-icon.html name=category %}{{ category | capitalize }} <span class="tag-count">{{ count }}</span>{% include inline-sort-btn.html count=count limit=4 %}</h2>
+    {% comment %} Groups that are themselves top-level categories (Cloud > Networking). Stored as "slug>parent". {% endcomment %}
+    {% assign aliases = "" | split: "" %}
+    {% for c in category_list %}
+      {% for g in site.data.subcategories[c] %}
+        {% if category_list contains g.slug %}
+          {% assign entry = g.slug | append: ">" | append: c %}
+          {% assign aliases = aliases | push: entry %}
+        {% endif %}
+      {% endfor %}
+    {% endfor %}
 
-        {% assign subs = site.data.subcategories[category] %}
-        {% if subs %}
-          {% assign sub_slugs = subs | map: 'slug' %}
-          {% assign tab_buttons = "" %}
-          {% capture tab_panels %}
-            {% for sub in subs %}
-              {% assign group_posts = "" | split: "" %}
-              {% for post in cat_posts %}
-                {% comment %} subcategory is a slug, or a map of parent category to slug. {% endcomment %}
-                {% assign eff_sub = post.subcategory[category] | default: post.subcategory %}
-                {% if eff_sub == sub.slug %}
-                  {% assign group_posts = group_posts | push: post %}
+    {% comment %} 1. Card path per post and category, as two aligned arrays. {% endcomment %}
+    {% assign paths = "" | split: "" %}
+    {% assign path_urls = "" | split: "" %}
+    {% for post in sorted_posts %}
+      {% assign post_paths = "" | split: "" %}
+      {% for cat in post.categories %}
+        {% include category-card-path.html %}
+        {% if card_path != "" %}
+          {% unless post_paths contains card_path %}
+            {% assign post_paths = post_paths | push: card_path %}
+            {% assign paths = paths | push: card_path %}
+            {% assign path_urls = path_urls | push: post.url %}
+          {% endunless %}
+        {% endif %}
+      {% endfor %}
+    {% endfor %}
+
+    {% comment %} 2. Fold small groups into their parent: third level first, then second. {% endcomment %}
+    {% assign fold_depths = "3,2" | split: "," %}
+    {% for fd in fold_depths %}
+      {% assign fold_depth = fd | plus: 0 %}
+      {% assign fold_from = "" | split: "" %}
+      {% assign fold_to = "" | split: "" %}
+      {% assign distinct_paths = paths | uniq %}
+      {% for p in distinct_paths %}
+        {% assign segs = p | split: "/" %}
+        {% if segs.size == fold_depth %}
+          {% assign p_count = paths | where_exp: "x", "x == p" | size %}
+          {% if p_count < min_card %}
+            {% assign p_parent = segs | pop | join: "/" %}
+            {% assign fold_from = fold_from | push: p %}
+            {% assign fold_to = fold_to | push: p_parent %}
+          {% endif %}
+        {% endif %}
+      {% endfor %}
+      {% if fold_from.size > 0 %}
+        {% assign folded = "" | split: "" %}
+        {% for p in paths %}
+          {% assign np = p %}
+          {% for f in fold_from %}
+            {% if f == p %}{% assign np = fold_to[forloop.index0] %}{% endif %}
+          {% endfor %}
+          {% assign folded = folded | push: np %}
+        {% endfor %}
+        {% assign paths = folded %}
+      {% endif %}
+    {% endfor %}
+
+    {% comment %} 3. Render one card per path. The sort buttons order them; the accent color ties siblings together. {% endcomment %}
+    {% assign card_paths = paths | uniq | sort %}
+
+    <div class="tags-container">
+          {% for path in card_paths %}
+            {% assign root = path | split: "/" | first %}
+            {% assign card_urls = "" | split: "" %}
+            {% for p in paths %}
+              {% if p == path %}{% assign card_urls = card_urls | push: path_urls[forloop.index0] %}{% endif %}
+            {% endfor %}
+            {% assign card_posts = sorted_posts | where_exp: "q", "card_urls contains q.url" %}
+            {% assign card_count = card_posts | size %}
+            {% assign card_date = card_posts.first.date | date: '%Y-%m-%d' %}
+
+            {% assign segs = path | split: "/" %}
+            {% comment %} Name: override from _data/category_names.yml, else the slug title-cased word by word. {% endcomment %}
+            {% assign root_name = site.data.category_names[root] %}
+            {% unless root_name %}
+              {% assign name_words = root | split: "-" %}
+              {% for w in name_words %}
+                {% assign name_part = w | capitalize %}
+                {% if forloop.first %}
+                  {% assign root_name = name_part %}
+                {% else %}
+                  {% assign root_name = root_name | append: " " | append: name_part %}
                 {% endif %}
               {% endfor %}
-              {% assign group_count = group_posts | size %}
-              {% if group_count > 0 %}
-                {% assign tab_id = category | slugify | append: '-' | append: sub.slug %}
-                {% capture btn %}<button type="button" class="tab-btn" role="tab" id="tab-{{ tab_id }}" aria-controls="panel-{{ tab_id }}" aria-selected="false">{{ sub.name }} <span class="tag-count">{{ group_count }}</span></button>{% endcapture %}
-                {% assign tab_buttons = tab_buttons | append: btn %}
-            <div class="tab-panel" role="tabpanel" id="panel-{{ tab_id }}" aria-labelledby="tab-{{ tab_id }}">
-              <h3 class="tab-panel-title">{{ sub.name }} <span class="tag-count">{{ group_count }}</span></h3>
-              {% include category-post-list.html posts=group_posts %}
-            </div>
-              {% endif %}
-            {% endfor %}
-            {% assign other_posts = "" | split: "" %}
-            {% for post in cat_posts %}
-              {% assign eff_sub = post.subcategory[category] | default: post.subcategory %}
-              {% unless sub_slugs contains eff_sub %}
-                {% assign other_posts = other_posts | push: post %}
-              {% endunless %}
-            {% endfor %}
-            {% assign other_count = other_posts | size %}
-            {% if other_count > 0 %}
-              {% capture btn %}<button type="button" class="tab-btn" role="tab" id="tab-{{ category | slugify }}-other" aria-controls="panel-{{ category | slugify }}-other" aria-selected="false">Other <span class="tag-count">{{ other_count }}</span></button>{% endcapture %}
-              {% assign tab_buttons = tab_buttons | append: btn %}
-            <div class="tab-panel" role="tabpanel" id="panel-{{ category | slugify }}-other" aria-labelledby="tab-{{ category | slugify }}-other">
-              <h3 class="tab-panel-title">Other <span class="tag-count">{{ other_count }}</span></h3>
-              {% include category-post-list.html posts=other_posts %}
-            </div>
+            {% endunless %}
+            {% assign crumb_names = "" | split: "" | push: root_name %}
+            {% if segs.size > 1 %}
+              {% for g in site.data.subcategories[root] %}
+                {% if g.slug == segs[1] %}
+                  {% assign crumb_names = crumb_names | push: g.name %}
+                  {% if segs.size > 2 %}
+                    {% for h in g.groups %}
+                      {% if h.slug == segs[2] %}{% assign crumb_names = crumb_names | push: h.name %}{% endif %}
+                    {% endfor %}
+                  {% endif %}
+                {% endif %}
+              {% endfor %}
             {% endif %}
-          {% endcapture %}
-        <div class="tag-tabs">
-          <div class="tab-list" role="tablist" aria-label="{{ category | capitalize }} groups">{{ tab_buttons }}</div>
-          {{ tab_panels }}
-        </div>
-        {% else %}
-          {% include category-post-list.html posts=cat_posts %}
-        {% endif %}
+            {% assign crumb_text = crumb_names | join: " › " %}
+
+            {% assign card_id = path | replace: "/", "-" | slugify %}
+      <div class="tag-block" id="{{ card_id }}" data-root="{{ root }}" data-date="{{ card_date }}" data-count="{{ card_count }}" data-name="{{ crumb_text | downcase }}">
+        <h2 class="tag-heading">{% include category-icon.html name=root %}<span class="crumbs">{% for n in crumb_names %}{% if forloop.last %}<span class="crumb crumb-current">{{ n }}</span>{% else %}<span class="crumb">{{ n }}</span><span class="crumb-sep" aria-hidden="true">›</span>{% endif %}{% endfor %}</span> <span class="tag-count">{{ card_count }}</span>{% include inline-sort-btn.html count=card_count limit=4 %}</h2>
+
+        {% include category-post-list.html posts=card_posts %}
       </div>
-      {% endfor %}
+          {% endfor %}
     </div>
   </div>
 </section>
@@ -122,5 +178,4 @@ layout: default
 
 <script src="{{ '/assets/js/tag-highlight.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/tag-sort.js' | relative_url }}"></script>
-<script src="{{ '/assets/js/category-tabs.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/tag-collapse.js' | relative_url }}"></script>
