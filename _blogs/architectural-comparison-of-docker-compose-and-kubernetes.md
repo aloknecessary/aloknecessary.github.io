@@ -10,6 +10,7 @@ categories:
   - devops
   - software-engineering
 tags: ["kubernetes", "docker-compose", "container-architecture", "cloud-native", "system-design", "devops", "cloud-architecture", "scalability"]
+subcategory: platform-containers
 series: "DevOps & Platform Engineering"
 series_order: 2
 ---

@@ -102,11 +102,12 @@
     btn.addEventListener('click', function (e) {
       e.stopPropagation();
       const block = this.closest('.series-block, .tag-block');
-      const list = block && (block.querySelector('.series-posts') || block.querySelector('.tag-posts'));
-      if (!list) return;
+      // A category block can hold several lists (one per subcategory group)
+      const lists = block ? block.querySelectorAll('.series-posts, .tag-posts') : [];
+      if (!lists.length) return;
       const isAsc = this.classList.toggle('asc');
       this.setAttribute('title', isAsc ? 'Oldest first — click to sort newest first' : 'Newest first — click to sort oldest first');
-      sortBlockItems(list, isAsc);
+      lists.forEach(list => sortBlockItems(list, isAsc));
     });
   });
 })();

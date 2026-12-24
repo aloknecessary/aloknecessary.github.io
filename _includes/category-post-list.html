@@ -1,0 +1,8 @@
+<ul class="tag-posts">
+  {% for post in include.posts %}
+  <li>
+    <a href="{{ post.url | relative_url }}">{{ post.title }}</a>
+    <span class="post-date">{{ post.date | date: "%b %d, %Y" }}</span>
+  </li>
+  {% endfor %}
+</ul>

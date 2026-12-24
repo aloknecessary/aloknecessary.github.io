@@ -10,6 +10,7 @@ categories:
   - devops
   - security
 tags: [github-actions, oidc, aws, azure, security, ci-cd, devops, iam, authentication, secrets-management]
+subcategory: ci-cd-runners
 series: "DevOps & Platform Engineering"
 series_order: 6
 ---

@@ -9,7 +9,9 @@ keywords: "ipv6 aws, dual-stack vpc, egress-only internet gateway, nat64, dns64,
 twitter_card: "summary_large_image"
 categories:
   - cloud
+  - networking
 tags: [ipv6, dual-stack, egress-only-internet-gateway, nat64, vpc, ipv4-costs]
+subcategory: networking
 series: "AWS Network Architecture"
 series_order: 9
 ---

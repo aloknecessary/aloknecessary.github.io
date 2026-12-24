@@ -10,6 +10,7 @@ twitter_card: "summary_large_image"
 categories:
   - cloud
 tags: [cloud, cost-optimization, architecture, kubernetes, aws, azure, infrastructure, devops, production, observability]
+subcategory: architecture
 series: "Cloud Architecture"
 series_order: 4
 ---

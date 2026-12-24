@@ -10,6 +10,7 @@ twitter_card: "summary_large_image"
 categories:
   - devops
 tags: [kubernetes-operators, controller-runtime, operator-pattern, kubebuilder]
+subcategory: kubernetes-operators
 series: "Kubernetes Operators in Practice"
 series_order: 2
 ---

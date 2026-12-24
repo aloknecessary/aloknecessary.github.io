@@ -9,7 +9,9 @@ keywords: "aws vpc, subnets, cidr, route tables, internet gateway, nat gateway, 
 twitter_card: "summary_large_image"
 categories:
   - cloud
+  - networking
 tags: [vpc, subnets, cidr, route-tables, internet-gateway, nat-gateway, security-groups, aws, networking, terraform]
+subcategory: networking
 series: "AWS Network Architecture"
 series_order: 1
 update_note: |

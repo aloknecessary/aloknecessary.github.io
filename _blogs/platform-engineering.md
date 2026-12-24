@@ -11,6 +11,7 @@ categories:
   - devops
   - software-engineering
 tags: [platform-engineering, kubernetes, devops, internal-developer-platform, backstage, crossplane, github-actions, gitops, cloud-native, architecture]
+subcategory: platform-containers
 series: "DevOps & Platform Engineering"
 series_order: 5
 ---

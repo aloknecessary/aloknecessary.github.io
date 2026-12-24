@@ -9,7 +9,9 @@ keywords: "site-to-site vpn, direct connect, hybrid connectivity, aws networking
 twitter_card: "summary_large_image"
 categories:
   - cloud
+  - networking
 tags: [site-to-site-vpn, direct-connect, bgp, hybrid-networking, transit-gateway, direct-connect-gateway, aws, networking]
+subcategory: networking
 series: "AWS Network Architecture"
 series_order: 7
 update_note: |

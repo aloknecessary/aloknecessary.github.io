@@ -10,6 +10,7 @@ twitter_card: summary_large_image
 categories:
   - cloud
 tags: [lift-and-shift, cloud-migration, latency, cost-optimization, devops, architecture, observability, microservices, cloud-native, system-design]
+subcategory: architecture
 series: "Cloud Architecture"
 series_order: 1
 ---

@@ -10,6 +10,7 @@ twitter_card: summary_large_image
 categories:
   - devops
 tags: [argocd, gitops, kubernetes, applicationsets, multi-tenancy, platform-engineering]
+subcategory: gitops
 series: "GitOps in Practice"
 series_order: 2
 ---

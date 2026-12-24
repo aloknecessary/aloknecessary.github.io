@@ -1,8 +1,8 @@
 ---
 layout: categories
-title: Browse by Domain
+title: Browse by Category
 permalink: /categories/
 hide_header: false
 ---
 
-Browse posts organized by broad domains to explore content by subject area.
+Browse posts by category. Larger categories are split into smaller groups, so you can find a subject without scrolling through everything.

@@ -11,6 +11,7 @@ twitter_card: "summary_large_image"
 categories:
   - devops
 tags: [argocd, gitops, kubernetes, argo-rollouts, progressive-delivery, platform-engineering, canary, blue-green, ci-cd, observability]
+subcategory: gitops
 series: "GitOps in Practice"
 series_order: 5
 ---

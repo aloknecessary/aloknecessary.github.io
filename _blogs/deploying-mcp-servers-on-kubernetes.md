@@ -11,6 +11,7 @@ categories:
   - ai-engineering
   - cloud
 tags: [mcp, kubernetes, docker, eks, aks, deployment, irsa, workload-identity, autoscaling, platform-engineering]
+subcategory: agent-infrastructure
 series: "Agentic Infrastructure"
 series_order: 3
 ---

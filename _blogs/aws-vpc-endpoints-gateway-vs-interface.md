@@ -10,7 +10,9 @@ keywords: "vpc endpoints, gateway endpoint, interface endpoint, privatelink, aws
 twitter_card: "summary_large_image"
 categories:
   - cloud
+  - networking
 tags: [vpc-endpoints, privatelink, gateway-endpoint, interface-endpoint, cost-optimization, aws, networking, terraform, security, nat-gateway]
+subcategory: networking
 series: "AWS Network Architecture"
 series_order: 3
 update_note: |

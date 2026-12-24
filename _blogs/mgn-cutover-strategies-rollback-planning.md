@@ -8,8 +8,10 @@ excerpt: "A cutover isn't the moment data moves. By the time you launch, the dat
 keywords: "aws mgn, cutover, rollback, migration waves, dns ttl, azure to aws, application migration service, cutover sequencing, migration runbook"
 twitter_card: "summary_large_image"
 categories:
+  - cloud
   - migration
 tags: [aws-mgn, cutover, rollback, migration, dns, azure, aws]
+subcategory: migration
 series: "AWS Migration Playbook"
 series_order: 5
 ---
