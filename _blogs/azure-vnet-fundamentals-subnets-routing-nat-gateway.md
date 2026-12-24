@@ -9,7 +9,9 @@ keywords: "azure vnet, subnets, system routes, udr, nat gateway, outbound access
 twitter_card: "summary_large_image"
 categories:
   - cloud
+  - networking
 tags: [azure, vnet, subnets, udr, nat-gateway, system-routes, ipv6]
+subcategory: networking
 series: "Azure Network Architecture"
 series_order: 1
 ---
