@@ -11,6 +11,7 @@ categories:
   - distributed-systems
   - ai-engineering
 tags: [ai, distributed-systems, data-reconciliation, vector-search, llm, architecture, patterns, observability, cloud-native, system-design]
+subcategory: reliability
 series: "Distributed Systems"
 series_order: 5
 ---

@@ -11,7 +11,9 @@ categories:
   - distributed-systems
   - devops
 tags: [event-driven-architecture, keda, autoscaling, consumer-lag, backpressure, kubernetes, sqs, service-bus, kafka]
-subcategory: autoscaling
+subcategory:
+  distributed-systems: event-driven
+  devops: autoscaling
 series: "Event-Driven Systems"
 series_order: 4
 ---

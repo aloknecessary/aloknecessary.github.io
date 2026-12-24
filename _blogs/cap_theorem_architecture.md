@@ -10,6 +10,7 @@ twitter_card: summary_large_image
 categories:
   - distributed-systems
 tags: [distributed-systems, cap-theorem, architecture, patterns, reliability, cloud-native, database, system-design, microservices]
+subcategory: reliability
 series: "Distributed Systems"
 series_order: 1
 redirect_from:

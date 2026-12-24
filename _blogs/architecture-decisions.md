@@ -10,6 +10,7 @@ categories:
   - software-engineering
   - distributed-systems
 tags: [architecture, cloud, system-design, kubernetes, optimization, scalability, cloud-architecture]
+subcategory: design
 ---
 
 ## Introduction

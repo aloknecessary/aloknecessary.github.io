@@ -10,6 +10,7 @@ twitter_card: summary_large_image
 categories:
   - ai-engineering
 tags: [ai, rag, embeddings, llm, retrieval, architecture, production, cost-optimization, patterns, mteb]
+subcategory: rag
 series: "RAG and AI Engineering"
 series_order: 7
 update_note: |

@@ -10,6 +10,7 @@ twitter_card: summary_large_image
 categories:
   - ai-engineering
 tags: [ai, rag, graphrag, knowledge-graphs, llm, retrieval, architecture, production, patterns, system-design]
+subcategory: rag
 series: "RAG and AI Engineering"
 series_order: 6
 update_note: |

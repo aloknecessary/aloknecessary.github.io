@@ -10,6 +10,7 @@ twitter_card: summary_large_image
 categories:
   - ai-engineering
 tags: [ai, rag, llm, evaluation, observability, ci-cd, github-actions, production, ragas, architecture]
+subcategory: rag
 series: "RAG and AI Engineering"
 series_order: 3
 update_note: |

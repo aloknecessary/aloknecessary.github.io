@@ -10,6 +10,7 @@ twitter_card: "summary_large_image"
 categories:
   - distributed-systems
 tags: [event-driven-architecture, messaging, sqs, sns, eventbridge, kafka, service-bus, event-hubs, aws, azure]
+subcategory: event-driven
 series: "Event-Driven Systems"
 series_order: 1
 ---

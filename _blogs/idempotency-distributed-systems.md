@@ -10,6 +10,7 @@ twitter_card: summary_large_image
 categories:
   - distributed-systems
 tags: [distributed-systems, api-design, idempotency, reliability, microservices, architecture, patterns, deduplication, saga, event-driven]
+subcategory: reliability
 series: "Distributed Systems"
 series_order: 3
 ---

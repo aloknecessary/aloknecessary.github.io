@@ -10,6 +10,7 @@ twitter_card: summary_large_image
 categories:
   - ai-engineering
 tags: [ai, search-architecture, vector-search, bm25, information-retrieval, patterns, architecture, performance, cloud-native]
+subcategory: rag
 series: "RAG and AI Engineering"
 series_order: 1
 update_note: |

@@ -10,6 +10,7 @@ categories:
   - distributed-systems
   - software-engineering
 tags: [multi-tenancy, saas, architecture, database-design, isolation, scalability, cloud-architecture, system-design, software-architecture]
+subcategory: design
 
 ---
 

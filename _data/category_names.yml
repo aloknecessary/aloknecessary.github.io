@@ -1,0 +1,8 @@
+# Display names for top-level categories on /categories/, keyed by category slug.
+#
+# Only needed where the automatic name is wrong. Without an entry, the slug is
+# title-cased word by word: "distributed-systems" becomes "Distributed Systems",
+# "security" becomes "Security". Add an entry for acronyms and brand casing.
+
+ai-engineering: "AI Engineering"
+devops: "DevOps"

@@ -1,0 +1,63 @@
+{% comment %}
+  Card path for one post in one of its categories, on /categories/.
+  Needs from the caller: post, cat, aliases (array of "slug>parent").
+  Sets: card_path ("" means this category adds no card for this post).
+
+  A card path is "category", "category/group" or "category/group/subgroup".
+  Groups and subgroups are defined in _data/subcategories.yml. A post picks one with
+  `subcategory`: a slug ("networking"), a path ("networking/aws"), or a map of
+  category to either. Anything unknown falls back to the nearest valid level.
+
+  A group whose slug is also a top-level category (networking, migration) IS that
+  category: its posts all go to the single card Cloud › Networking, and there is no
+  separate Networking card. A post with cloud + networking appears there once.
+{% endcomment %}
+{% assign card_path = "" %}
+{% assign alias_parent = "" %}
+{% for a in aliases %}
+  {% assign ap = a | split: ">" %}
+  {% if ap[0] == cat %}{% assign alias_parent = ap[1] %}{% endif %}
+{% endfor %}
+{% if alias_parent != "" %}
+  {% comment %} cat is merged into alias_parent/cat; an optional third level comes from subcategory {% endcomment %}
+  {% assign s = post.subcategory[cat] | default: post.subcategory[alias_parent] | default: post.subcategory %}
+  {% if s.first %}{% assign s = "" %}{% endif %}
+  {% assign segs = s | split: "/" %}
+  {% assign deeper = "" %}
+  {% if segs.size == 2 and segs[0] == cat %}
+    {% assign deeper = segs[1] %}
+  {% elsif segs.size == 1 and segs[0] != cat %}
+    {% assign deeper = segs[0] %}
+  {% endif %}
+  {% assign card_path = alias_parent | append: "/" | append: cat %}
+  {% if deeper != "" %}
+    {% for g in site.data.subcategories[alias_parent] %}
+      {% if g.slug == cat %}
+        {% assign deep_slugs = g.groups | map: 'slug' %}
+        {% if deep_slugs contains deeper %}{% assign card_path = card_path | append: "/" | append: deeper %}{% endif %}
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+{% else %}
+  {% comment %} Skip when the post also has a category that is merged into this one; that category places it. {% endcomment %}
+  {% assign merged_here = false %}
+  {% for a in aliases %}
+    {% assign ap = a | split: ">" %}
+    {% if ap[1] == cat and post.categories contains ap[0] %}{% assign merged_here = true %}{% endif %}
+  {% endfor %}
+  {% unless merged_here %}
+    {% assign card_path = cat %}
+    {% assign s = post.subcategory[cat] | default: post.subcategory %}
+    {% if s.first %}{% assign s = "" %}{% endif %}
+    {% assign segs = s | split: "/" %}
+    {% for g in site.data.subcategories[cat] %}
+      {% if g.slug == segs[0] %}
+        {% assign card_path = cat | append: "/" | append: g.slug %}
+        {% if segs.size > 1 %}
+          {% assign deep_slugs = g.groups | map: 'slug' %}
+          {% if deep_slugs contains segs[1] %}{% assign card_path = card_path | append: "/" | append: segs[1] %}{% endif %}
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+  {% endunless %}
+{% endif %}

@@ -10,6 +10,7 @@ twitter_card: summary_large_image
 categories:
   - ai-engineering
 tags: [ai, llm, context-engineering, rag, prompt-engineering, memory, architecture, production, observability, patterns]
+subcategory: rag
 series: "RAG and AI Engineering"
 series_order: 5
 update_note: |

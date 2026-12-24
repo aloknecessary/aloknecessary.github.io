@@ -11,6 +11,7 @@ categories:
   - distributed-systems
   - software-engineering
 tags: [microservices, architecture, modular-monolith, conways-law, distributed-systems, cloud-native, devops, production, trade-offs, team-topology]
+subcategory: design
 series: "Cloud Defaults Reconsidered"
 series_order: 4
 ---
