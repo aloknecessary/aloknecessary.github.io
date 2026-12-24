@@ -9,6 +9,7 @@ keywords: "opentelemetry, genai semantic conventions, agent observability, otel 
 twitter_card: "summary_large_image"
 categories: [ai-engineering, devops]
 tags: [opentelemetry, ai-agents, observability, semantic-conventions, genai, mcp]
+subcategory: agents
 series: "Agent Observability"
 series_order: 2
 ---
