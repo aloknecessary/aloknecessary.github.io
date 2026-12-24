@@ -9,6 +9,7 @@ keywords: "dead letter queue, poison message, dlq replay, sqs redrive, service b
 twitter_card: "summary_large_image"
 categories: [distributed-systems]
 tags: [event-driven-architecture, dead-letter-queue, retries, replay, poison-message, sqs, service-bus, kafka]
+subcategory: event-driven
 series: "Event-Driven Systems"
 series_order: 5
 ---
