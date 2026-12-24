@@ -10,6 +10,7 @@ twitter_card: "summary_large_image"
 categories:
   - distributed-systems
 tags: [durable-execution, workflow-orchestration, saga, step-functions, lambda-durable-functions, azure-durable-functions, temporal, idempotency]
+subcategory: reliability
 series: "Durable Execution"
 series_order: 1
 ---
