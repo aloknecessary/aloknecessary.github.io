@@ -157,6 +157,32 @@
   font-weight: 400;
 }
 
+/* Gradient title: runs from the normal text color into the card's accent, so the
+   title ties the icon tile and the count badge together. In light mode the end is
+   the accent deepened a little toward the text color, because the light accents
+   (Cloud amber, Migration cyan) are hard to read on white at full strength.
+   Only where background-clip: text works; elsewhere the plain colors above apply. */
+.categories-page .tag-block {
+  --crumb-end: color-mix(in srgb, var(--accent) 78%, var(--text-primary));
+}
+
+[data-theme="dark"] .categories-page .tag-block {
+  --crumb-end: var(--accent);
+}
+
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .categories-page .crumbs {
+    background: linear-gradient(90deg, var(--text-primary) 0%, var(--crumb-end) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+
+  .categories-page .crumbs > span {
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+}
+
 /* ---------- Post rows: compact lines, not a box per post ---------- */
 
 .categories-page .tag-posts {
