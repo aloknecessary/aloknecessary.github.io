@@ -10,6 +10,7 @@ twitter_card: summary_large_image
 categories:
   - ai-engineering
 tags: [ai, rag, vector-search, llm, information-retrieval, architecture, observability, system-design, production, patterns]
+subcategory: rag
 series: "RAG and AI Engineering"
 series_order: 2
 update_note: |

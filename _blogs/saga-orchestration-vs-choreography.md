@@ -10,6 +10,7 @@ twitter_card: summary_large_image
 categories:
   - distributed-systems
 tags: [distributed-systems, saga, event-driven, microservices, reliability, architecture, patterns, cloud-native]
+subcategory: reliability
 series: "Distributed Systems"
 series_order: 2
 ---

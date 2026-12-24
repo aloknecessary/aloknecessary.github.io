@@ -17,6 +17,7 @@ tags:
   - software-architecture
   - scalability
   - cloud-architecture
+subcategory: design
 ---
 
 ## Introduction

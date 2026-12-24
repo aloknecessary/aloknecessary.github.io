@@ -10,6 +10,7 @@ twitter_card: summary_large_image
 categories:
   - ai-engineering
 tags: [ai, agents, multi-agent, llm, architecture, production, observability, distributed-systems, orchestration, patterns]
+subcategory: rag
 series: "RAG and AI Engineering"
 series_order: 8
 update_note: |

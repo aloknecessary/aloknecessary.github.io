@@ -37,6 +37,20 @@ cloud:
   - slug: architecture
     name: "Architecture & Cost"
 
+ai-engineering:
+  - slug: rag
+    name: "RAG & LLM Engineering"
+  - slug: agents
+    name: "Agents in Production"
+
+distributed-systems:
+  - slug: event-driven
+    name: "Event-Driven"
+  - slug: reliability
+    name: "Reliability Patterns"
+  - slug: design
+    name: "Architecture & Design"
+
 devops:
   - slug: gitops
     name: "GitOps"

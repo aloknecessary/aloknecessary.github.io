@@ -12,7 +12,9 @@ categories:
   - ai-engineering
   - cloud
 tags: [mcp, kubernetes, agents, platform-engineering, aws, azure, eks, aks, autoscaling, liveness-probe]
-subcategory: agent-infrastructure
+subcategory:
+  cloud: agent-infrastructure
+  ai-engineering: agents
 series: "Agentic Infrastructure"
 series_order: 1
 ---

@@ -10,6 +10,7 @@ twitter_card: summary_large_image
 categories:
   - distributed-systems
 tags: [event-driven, microservices, outbox-pattern, change-data-capture, distributed-systems, architecture, patterns, data-consistency, kafka, system-design]
+subcategory: reliability
 series: "Distributed Systems"
 series_order: 6
 ---

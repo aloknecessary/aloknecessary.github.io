@@ -10,6 +10,7 @@ twitter_card: "summary_large_image"
 categories:
   - distributed-systems
 tags: [event-driven-architecture, messaging, ordering, partitioning, sqs-fifo, service-bus-sessions, kafka, event-hubs, kinesis, distributed-systems]
+subcategory: event-driven
 series: "Event-Driven Systems"
 series_order: 2
 update_note: |

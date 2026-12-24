@@ -11,7 +11,9 @@ categories:
   - cloud
   - ai-engineering
 tags: [mcp, security, kubernetes, secrets-management, supply-chain, aws, azure, zero-trust]
-subcategory: agent-infrastructure
+subcategory:
+  cloud: agent-infrastructure
+  ai-engineering: agents
 series: "Agentic Infrastructure"
 series_order: 5
 ---

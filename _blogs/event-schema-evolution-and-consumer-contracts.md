@@ -10,6 +10,7 @@ twitter_card: "summary_large_image"
 categories:
   - distributed-systems
 tags: [event-driven-architecture, schema-evolution, avro, protobuf, schema-registry, cloudevents, contract-testing]
+subcategory: event-driven
 series: "Event-Driven Systems"
 series_order: 3
 update_note: |

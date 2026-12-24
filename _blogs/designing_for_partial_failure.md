@@ -10,6 +10,7 @@ twitter_card: summary_large_image
 categories:
   - distributed-systems
 tags: [distributed-systems, resilience, graceful-degradation, cap-theorem, system-design, architecture, sre, observability, cloud-native, patterns]
+subcategory: reliability
 series: "Distributed Systems"
 series_order: 4
 ---

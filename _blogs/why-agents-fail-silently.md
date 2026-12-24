@@ -10,6 +10,7 @@ twitter_card: "summary_large_image"
 categories:
   - ai-engineering
 tags: [ai-agents, observability, structured-logging, mcp, cloudwatch, azure-monitor]
+subcategory: agents
 series: "Agent Observability"
 series_order: 1
 ---
