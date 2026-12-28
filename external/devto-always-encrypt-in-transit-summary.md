@@ -102,7 +102,7 @@ spec:
         ingress:
           ingressClassName: nginx
 ---
-# Certificate: 90-day validity, auto-renewed at 60 days remaining
+# Certificate: 90 days today (Let's Encrypt moves to 64 days in Feb 2027), auto-renewed 30 days before expiry
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:

@@ -1,7 +1,7 @@
 ---
 title: "Always Encrypt in Transit: The Gap Between TLS Everywhere and Actual Transport Security"
 date: 2026-08-31
-last_modified_at: 2026-08-31T11:40:48+05:30
+last_modified_at: 2026-12-28T16:00:00+05:30
 author: Alok Ranjan Daftuar
 description: "Most systems that claim TLS everywhere have TLS at the edge and plaintext everywhere else. This post maps where encryption is actually absent — ingress-to-pod, pod-to-pod, application-to-database — and the implementation path that closes those gaps without defaulting to a service mesh."
 excerpt: "'TLS everywhere' is the right posture and the wrong implementation. This post maps where plaintext actually exists in systems that claim full encryption, the termination architecture decisions that create invisible gaps, certificate lifecycle failures that turn security controls into outages, and the path to transport security that holds up under a compliance audit."
@@ -12,6 +12,14 @@ categories:
 tags: [tls, security, kubernetes, cert-manager, mtls, certificates, cloud-security, production, trade-offs, cloud-native]
 series: "Cloud Defaults Reconsidered"
 series_order: 5
+update_note: |
+  **Dec 2026**
+
+  - Layer count in the heading corrected to four.
+  - Certificate lifetimes: added the CA/Browser Forum schedule and Let's Encrypt's move to 64 then 45 days, and a note on alert thresholds.
+  - `rds.force_ssl` now defaults to on for RDS PostgreSQL 15 and later.
+  - Ingress NGINX was retired in March 2026, so the re-encryption example now points to Gateway API `BackendTLSPolicy`.
+  - Added CNI-level encryption (WireGuard) as a pod-to-pod option.
 ---
 
 > "TLS everywhere" is the right security posture and the wrong implementation strategy. This post examines where TLS is actually absent in systems that claim to have it, the termination architecture decisions that create plaintext gaps nobody intended, certificate lifecycle failures that turn a security control into an outage, and the implementation path to transport security that holds up under a compliance audit.
@@ -33,7 +41,7 @@ This post maps where TLS is actually absent, why the gaps exist, and the impleme
 ### Table of Contents
 
 - [Introduction](#introduction)
-- [The Three Layers Where TLS Is Actually Absent](#the-three-layers-where-tls-is-actually-absent)
+- [The Four Layers Where TLS Is Actually Absent](#the-four-layers-where-tls-is-actually-absent)
 - [The Termination Architecture Decision](#the-termination-architecture-decision)
 - [The Common Misconceptions](#the-common-misconceptions)
 - [Certificate Lifecycle — Where Security Controls Become Outages](#certificate-lifecycle--where-security-controls-become-outages)
@@ -45,7 +53,7 @@ This post maps where TLS is actually absent, why the gaps exist, and the impleme
 
 ---
 
-## The Three Layers Where TLS Is Actually Absent
+## The Four Layers Where TLS Is Actually Absent
 
 Before the solutions, the precise inventory of where plaintext actually exists in systems claiming TLS everywhere. Most security gaps are not deliberate — they are the result of assuming that configuring TLS at one layer means the adjacent layers are also covered.
 
@@ -69,7 +77,7 @@ Teams accept this because the pod-to-ingress traffic is "internal." But shared c
 
 Pod-to-pod traffic is commonly sent in plaintext unless you add TLS or mTLS yourself. A frontend pod calling a backend pod, a microservice contacting a database, or one internal API invoking another — all may be moving over the network in plaintext.
 
-Kubernetes does not encrypt pod-to-pod traffic by default. The CNI overlay network carries whatever the pods send — TCP, HTTP, or gRPC — with no encryption layer unless the application implements TLS or a mesh intercepts and wraps it. In a cluster where pods from multiple teams run on shared nodes, this is a lateral movement risk: a compromised pod on a shared node can intercept plaintext traffic from pods it was never intended to reach.
+Kubernetes does not encrypt pod-to-pod traffic by default. The CNI overlay network carries whatever the pods send — TCP, HTTP, or gRPC — with no encryption layer unless the application implements TLS, a mesh intercepts and wraps it, or the CNI encrypts node-to-node traffic (Cilium and Calico both offer WireGuard-based transparent encryption). CNI encryption protects the wire between nodes but does not authenticate which workload is talking, so it complements mTLS rather than replacing it. In a cluster where pods from multiple teams run on shared nodes, this is a lateral movement risk: a compromised pod on a shared node can intercept plaintext traffic from pods it was never intended to reach.
 
 ### Layer 3: Application-to-Database Traffic
 
@@ -140,6 +148,8 @@ spec:
 
 Re-encryption closes the ingress-to-pod gap without requiring a service mesh. The operational cost: each application pod needs a certificate. cert-manager automates this — covered in detail below.
 
+One caution on the example: the community Ingress NGINX controller was retired in March 2026 and no longer receives security fixes, so new clusters should not build on it. The same pattern exists in Gateway API, where `BackendTLSPolicy` configures TLS from the gateway to the backend pods (see the Gateway API 1.4 release notes). Other ingress controllers have their own annotations or CRDs for backend TLS.
+
 **Pattern 3: End-to-end mTLS via service mesh**
 
 Covered in the [Service Mesh Everywhere?](/blogs/service-mesh-everywhere/) post. The mesh intercepts all pod-to-pod traffic and wraps it in mTLS using automatically managed certificates. The strongest posture, highest operational overhead. Justified in regulated multi-tenant clusters; disproportionate for smaller service estates.
@@ -203,7 +213,7 @@ Encrypt=True;TrustServerCertificate=False;
 postgresql://user:password@rds-endpoint:5432/mydb?sslmode=require
 ```
 
-The `rds.force_ssl` parameter forces TLS at the database level, rejecting plaintext connections regardless of what the client requests. This is the defence-in-depth layer that makes the database-level control meaningful even when a connection string is misconfigured. Set it. Do not rely on connection strings alone.
+The `rds.force_ssl` parameter forces TLS at the database level, rejecting plaintext connections regardless of what the client requests. RDS for PostgreSQL 15 and later defaults it to on. Older PostgreSQL versions, and other engines, need it set explicitly (MySQL and MariaDB use `require_secure_transport` instead). This is the defence-in-depth layer that makes the database-level control meaningful even when a connection string is misconfigured. Check it on every instance. Do not rely on connection strings alone.
 
 ---
 
@@ -215,7 +225,7 @@ The failure mode is predictable and consistent: a certificate is issued, configu
 
 Three structural changes that break this cycle:
 
-**Short-lived certificates with automated rotation.** cert-manager issues certificates with 90-day validity by default (matching Let's Encrypt). It begins renewal at 60 days — a third of the lifetime remaining. The certificate is rotated automatically before it expires, without human intervention, every time. The window between "certificate was last rotated" and "certificate expires" is always less than 90 days; the window before renewal begins is always 60 days. There is no manual step in the critical path.
+**Short-lived certificates with automated rotation.** cert-manager requests 90-day certificates by default and begins renewal when a third of the lifetime remains, which is day 60 of a 90-day certificate. The certificate is rotated automatically before it expires, without human intervention, every time. There is no manual step in the critical path. Public certificate lifetimes are also shrinking: the CA/Browser Forum cap fell to 200 days in March 2026 and drops to 100 days in March 2027 and 47 days in March 2029. Let's Encrypt moves its default from 90 to 64 days on February 10, 2027 and to 45 days on February 16, 2028. Automated renewal is what makes those changes a non-event; manual renewal stops being viable.
 
 **Alert on time-to-expiry, not on expiry.** A Prometheus alert that fires when a certificate has less than 15 days remaining gives the team time to investigate and intervene before the outage. An alert that fires when the certificate has already expired is a notification of an ongoing incident, not a prevention. Most teams have the latter. The former requires one alert rule and does not require a service mesh or a complex PKI.
 
@@ -264,7 +274,7 @@ spec:
         ingress:
           ingressClassName: nginx
 ---
-# Certificate: issued for the API service, auto-renewed at 60 days
+# Certificate: issued for the API service, auto-renewed 30 days before expiry
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
@@ -272,8 +282,8 @@ metadata:
   namespace: production
 spec:
   secretName: api-tls-secret
-  duration: 2160h        # 90 days
-  renewBefore: 720h      # renew at 60 days remaining
+  duration: 2160h        # 90 days. Let's Encrypt ignores this and sets its own lifetime
+  renewBefore: 720h      # renew with 30 days remaining
   subject:
     organizations: [Your Org]
   dnsNames:
@@ -347,7 +357,7 @@ groups:
 
 {% endraw %}
 
-Both alerts are required. The 15-day warning gives the team time to investigate a renewal failure before it becomes an outage. The expired alert catches the case where the warning was missed or the renewal failed silently.
+Both alerts are required. The 15-day warning gives the team time to investigate a renewal failure before it becomes an outage. The expired alert catches the case where the warning was missed or the renewal failed silently. Keep the warning threshold below your `renewBefore` window, or it will fire during every normal renewal. With 45-day certificates, a third of the lifetime is 15 days, so tighten the threshold or set `renewBefore` explicitly.
 
 ---
 
@@ -423,7 +433,7 @@ Step 3: Automate certificate lifecycle — no exceptions
 
 All environments:
   → cert-manager for application certificates
-  → 90-day validity for external certs, 24h for internal service certs
+  → Whatever lifetime the CA issues for external certs (90 days today, shrinking), 24h for internal service certs
   → Prometheus alert at 15-day expiry warning
   → Managed Kubernetes for cluster infrastructure certs
 

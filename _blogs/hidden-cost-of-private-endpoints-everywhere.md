@@ -1,7 +1,7 @@
 ---
 title: "Private Endpoints Everywhere? The Hidden Cost of 'Secure by Default' Cloud Architectures"
 date: 2026-02-13 10:00:00 +0530
-last_modified_at: 2026-02-13T10:00:00+05:30
+last_modified_at: 2026-12-28T16:00:00+05:30
 author: Alok Ranjan Daftuar
 categories:
   - cloud
@@ -13,6 +13,12 @@ keywords: "private endpoints, AWS PrivateLink, Azure Private Link, cloud securit
 subcategory: networking
 series: "Cloud Defaults Reconsidered"
 series_order: 1
+update_note: |
+  **Dec 2026**
+
+  - Interface endpoint pricing is per Availability Zone. RDS and ElastiCache do not use interface endpoints for database connections, so those line items were replaced with services that do.
+  - Route 53 Resolver endpoint cost corrected: each endpoint needs at least two ENIs at $0.125 per hour each.
+  - Cost totals recalculated.
 ---
 
 ## Introduction
@@ -54,7 +60,7 @@ Private endpoints (AWS PrivateLink, Azure Private Link, GCP Private Service Conn
 
 **The Reality**:
 
-- $7.20-$10/endpoint/month base cost (before data transfer)
+- About $7.30/month per endpoint per Availability Zone ($0.01/hour), so a three-AZ interface endpoint costs about $22/month (before data processing)
 - $0.01/GB data processed
 - Complex DNS split-horizon configurations
 - Debugging complexity that costs engineering hours
@@ -72,17 +78,16 @@ No exceptions without VP approval."
 **What Actually Happens**:
 
 ```text
-├── RDS database: Private endpoint ($7.20/mo)
+├── RDS / ElastiCache: no endpoint needed (instances live in private subnets)
 ├── S3 bucket: VPC endpoint ($0/mo gateway, but DNS complexity)
-├── ElastiCache: Private endpoint ($7.20/mo)
-├── SQS: VPC endpoint (Free, but...)
-├── Secrets Manager: Private endpoint ($7.20/mo)
-├── ECR: Private endpoint ($7.20/mo)
-├── ECS: Private endpoint ($7.20/mo)
+├── SQS: Interface endpoint ($7.20/mo per AZ)
+├── Secrets Manager: Interface endpoint ($7.20/mo per AZ)
+├── ECR: Two interface endpoints, api + dkr ($14.40/mo per AZ)
+├── ECS: Interface endpoint ($7.20/mo per AZ)
 ├── Lambda in VPC (requires NAT Gateway: $32/mo)
 └── CloudWatch: Private endpoint ($7.20/mo)
 
-Monthly cost: $75+ in endpoint fees alone
+Monthly cost: $75+ in endpoint fees alone (one AZ each; multiply by AZ count)
 Annual cost: $900+ (and this is ONE environment)
 
 Reality: Many of these provide zero additional security.
@@ -160,22 +165,25 @@ Frequency: Every time a new service is privatized
 ```text
 VPC-1 (Production):
 ├── Private Hosted Zone: internal.company.com
-├── Route53 Resolver Inbound Endpoint ($0.125/hour = $90/mo)
-├── Route53 Resolver Outbound Endpoint ($0.125/hour = $90/mo)
+├── Route53 Resolver Inbound Endpoint (2 ENIs × $0.125/hour = ~$182/mo)
+├── Route53 Resolver Outbound Endpoint (2 ENIs × $0.125/hour = ~$182/mo)
 └── Resolver Rules (forwarding to on-prem DNS)
 
 VPC-2 (Staging):
 ├── Private Hosted Zone: staging.internal.company.com
-├── Separate resolver endpoints ($180/mo)
+├── Separate resolver endpoints (~$365/mo)
 └── Different set of resolver rules
 
 VPC-3 (Development):
 ├── Private Hosted Zone: dev.internal.company.com
-├── Separate resolver endpoints ($180/mo)
+├── Separate resolver endpoints (~$365/mo)
 └── Yet another set of rules
 
-Total DNS infrastructure cost: $540/month
+Total DNS infrastructure cost: ~$1,095/month
 Just for name resolution.
+
+(Resolver endpoints can be shared across VPCs, which cuts this
+ considerably, but each endpoint still needs at least two ENIs.)
 ```
 
 **Alternative Without Private Endpoints**:
@@ -185,7 +193,7 @@ Just for name resolution.
 - DNS just works everywhere
 - Cost: $1.50/month
 
-**Savings**: $538.50/month = $6,462/year
+**Savings**: ~$1,093/month = ~$13,100/year
 
 ## Network Debugging Challenges
 
@@ -417,16 +425,16 @@ Public Endpoints for Dev/Staging:
 
 ```text
 Private Endpoints:
-├── RDS (3 env): $21.60/mo
-├── ElastiCache (3 env): $21.60/mo
-├── ECR (3 env): $21.60/mo
+├── ECR api (3 env, one AZ each): $21.60/mo
+├── ECR dkr (3 env): $21.60/mo
 ├── Secrets Manager (3 env): $21.60/mo
-├── S3 interface endpoint (3 env): $21.60/mo
-├── DNS resolvers (3 VPCs): $540/mo
+├── CloudWatch Logs (3 env): $21.60/mo
+├── SQS (3 env): $21.60/mo
+├── DNS resolvers (3 VPCs): ~$1,095/mo
 ├── NAT Gateways for Lambda: $96/mo
 └── Data transfer: ~$200/mo
 
-Total: $944/month = $11,328/year
+Total: ~$1,500/month = ~$18,000/year
 ```
 
 **Medium Organization (15 Services, 5 Environments)**:
