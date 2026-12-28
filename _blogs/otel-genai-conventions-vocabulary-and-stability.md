@@ -22,6 +22,19 @@ They don't yet. Every `gen_ai.*` span, metric, and attribute is still at Develop
 
 So the useful question isn't whether to adopt the conventions, but how to adopt them so that a rename costs an afternoon instead of a dashboard rebuild. This article covers the vocabulary worth learning, how it maps onto the structured logs from [Why Agents Fail Silently (and APM Won't Catch It)](/blogs/why-agents-fail-silently/), and the thin layer of code that contains the churn.
 
+<!-- markdownlint-disable-next-line MD001 -->
+### Table of Contents
+
+- [Where the conventions live now](#where-the-conventions-live-now)
+- [The vocabulary worth learning](#the-vocabulary-worth-learning)
+- [What the standard covers and what it doesn't](#what-the-standard-covers-and-what-it-doesnt)
+- [Contain the names in one file](#contain-the-names-in-one-file)
+- [A test that catches drift and trespass](#a-test-that-catches-drift-and-trespass)
+- [Content capture is opt-in on purpose](#content-capture-is-opt-in-on-purpose)
+- [Normalize mixed dialects before they reach a dashboard](#normalize-mixed-dialects-before-they-reach-a-dashboard)
+- [Watch upstream so a rename doesn't surprise you](#watch-upstream-so-a-rename-doesnt-surprise-you)
+- [What to do this week](#what-to-do-this-week)
+
 ## Where the conventions live now
 
 On 12 June 2026, core semantic conventions v1.42.0 deprecated every `gen_ai.*` attribute, metric, event, and span in the core repository and moved them, along with the OpenAI and MCP conventions, to `open-telemetry/semantic-conventions-genai`. The GenAI pages on opentelemetry.io now read "Moved", so a bookmark to the old URLs is a stub.

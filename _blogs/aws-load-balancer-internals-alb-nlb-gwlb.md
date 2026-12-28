@@ -23,6 +23,18 @@ The question "ALB or NLB?" usually gets answered by feature comparison — ALB h
 
 This continues the AWS Network Architecture series' foundation from [VPC Networking Fundamentals](/blogs/aws-vpc-networking-fundamentals/) — all three load balancer types are provisioned into subnets and route traffic according to target group health, but how they handle the connection itself differs enough that the choice has real architectural consequences downstream.
 
+<!-- markdownlint-disable-next-line MD001 -->
+### Table of Contents
+
+- [Application Load Balancer: Layer 7, terminates the connection](#application-load-balancer-layer-7-terminates-the-connection)
+- [Network Load Balancer: Layer 4, preserves the connection](#network-load-balancer-layer-4-preserves-the-connection)
+- [Gateway Load Balancer: Layer 3, transparent network insertion](#gateway-load-balancer-layer-3-transparent-network-insertion)
+- [Health checks: the mechanism all three share, with real differences](#health-checks-the-mechanism-all-three-share-with-real-differences)
+- [Cross-zone load balancing: a cost detail that differs by type](#cross-zone-load-balancing-a-cost-detail-that-differs-by-type)
+- [Troubleshooting: where each type actually fails](#troubleshooting-where-each-type-actually-fails)
+- [Side-by-side summary](#side-by-side-summary)
+- [Choosing correctly, restated as one question](#choosing-correctly-restated-as-one-question)
+
 ## Application Load Balancer: Layer 7, terminates the connection
 
 ALB operates at the HTTP/HTTPS layer. It terminates the client's TCP connection entirely, reads the actual HTTP request — method, path, headers, host — and makes a routing decision based on that content before opening a *new*, separate TCP connection to the chosen backend target.

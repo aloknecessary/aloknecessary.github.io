@@ -24,6 +24,19 @@ The assumption that failed is "additive changes are safe." Whether a change is s
 
 ---
 
+<!-- markdownlint-disable-next-line MD001 -->
+### Table of Contents
+
+- [Why event contracts are harder than API contracts](#why-event-contracts-are-harder-than-api-contracts)
+- [Compatibility modes: who upgrades first](#compatibility-modes-who-upgrades-first)
+- [What each kind of change actually does](#what-each-kind-of-change-actually-does)
+- [Tolerant readers: the other half of the contract](#tolerant-readers-the-other-half-of-the-contract)
+- [Carry the version with every message](#carry-the-version-with-every-message)
+- [Where the contract lives, and who owns it](#where-the-contract-lives-and-who-owns-it)
+- [Enforce it where the work happens](#enforce-it-where-the-work-happens)
+- [Shipping a breaking change without a flag day](#shipping-a-breaking-change-without-a-flag-day)
+- [What kind of change is it?](#what-kind-of-change-is-it)
+
 ## Why event contracts are harder than API contracts
 
 Three properties make events less forgiving:

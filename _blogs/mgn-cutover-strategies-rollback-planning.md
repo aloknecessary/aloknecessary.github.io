@@ -20,6 +20,19 @@ The mental model that causes the most trouble going into a first cutover is that
 
 This article covers how I approach cutover for Azure-sourced servers in a wave: the gate that has to pass before anything launches, the sequencing options, the DNS mechanics, and what rollback realistically looks like. It builds on the earlier pieces in this series: the [kernel fix](/blogs/aws-migration-ubuntu-kernel-fix/), the [serial console recovery](/blogs/azure-serial-console-boot-loop-recovery/), and the [CIDR planning](/blogs/aws-migration-cidr-planning/) work. Each of those is a way a cutover can fail that is much cheaper to catch beforehand.
 
+<!-- markdownlint-disable-next-line MD001 -->
+### Table of Contents
+
+- [Know the lifecycle states before you automate anything](#know-the-lifecycle-states-before-you-automate-anything)
+- [The pre-cutover gate](#the-pre-cutover-gate)
+- [Sequencing: three shapes of cutover](#sequencing-three-shapes-of-cutover)
+- [Using MGN's application and wave constructs](#using-mgns-application-and-wave-constructs)
+- [The cutover sequence itself](#the-cutover-sequence-itself)
+- [Rollback: what you actually have](#rollback-what-you-actually-have)
+- [Post-launch steps that belong in the cutover runbook](#post-launch-steps-that-belong-in-the-cutover-runbook)
+- [When the cutover instance fails validation](#when-the-cutover-instance-fails-validation)
+- [A cutover checklist](#a-cutover-checklist)
+
 ## Know the lifecycle states before you automate anything
 
 Every source server in MGN moves through a lifecycle, and cutover tooling that doesn't respect it will either error out or, worse, skip a step you assumed had happened. The state is visible per server:
