@@ -1,7 +1,7 @@
 ---
 title: "Platform Engineering: Building the Internal Developer Platform Your Teams Actually Need"
 date: 2026-04-08
-last_modified_at: 2026-04-08
+last_modified_at: 2026-12-28T14:40:00+05:30
 author: Alok Ranjan Daftuar
 description: "A deep dive into building an Internal Developer Platform — the four pillars of a production-grade IDP, team structure, implementation sequence, and how to measure success without boiling the ocean."
 excerpt: "Platform Engineering is the architectural response to infrastructure tax at scale. This post covers the four pillars of a production-grade IDP — self-service provisioning, golden path CI/CD, centralized observability, and policy enforcement — along with team structure, implementation sequence, and the metrics that actually matter."
@@ -14,6 +14,12 @@ tags: [platform-engineering, kubernetes, devops, internal-developer-platform, ba
 subcategory: platform-containers
 series: "DevOps & Platform Engineering"
 series_order: 5
+update_note: |
+  **Dec 2026**
+
+  - Crossplane example reflects v2: namespaced composite resources, no claims, no built-in connection details.
+  - Image-signing policy rewritten as a Kyverno `ImageValidatingPolicy`, since `ClusterPolicy` was removed in Kyverno 1.20.
+  - Log collection now names Grafana Alloy, as Promtail reached end of life in March 2026.
 ---
 
 ## Introduction
@@ -81,7 +87,7 @@ An IDP is not a single tool. It is a composed layer of capabilities. These are t
 
 The goal here is eliminating infrastructure tickets. Instead of a product team raising a request for a new PostgreSQL database, message queue, or Kubernetes namespace, they provision it themselves through a service catalog or declarative template — and the platform team's approved, policy-compliant configuration handles the rest.
 
-The most mature implementations use **Crossplane** for this. Crossplane runs inside your Kubernetes cluster and lets platform teams define Composite Resource Definitions (XRDs) — reusable abstractions over cloud resources. Product teams provision a `Database` or `MessageQueue` the same way they'd create any Kubernetes resource:
+The most mature implementations use **Crossplane** for this. Crossplane runs inside your Kubernetes cluster and lets platform teams define Composite Resource Definitions (XRDs) — reusable abstractions over cloud resources. Product teams provision a `Database` or `MessageQueue` the same way they'd create any Kubernetes resource. In Crossplane v2, composite resources can be namespaced, so a team creates one directly in its own namespace and standard Kubernetes RBAC controls who can do so. The separate "claim" object from Crossplane v1 is no longer needed:
 
 ```yaml
 apiVersion: platform.company.io/v1alpha1
@@ -94,11 +100,9 @@ spec:
     storageGB: 50
     tier: standard
     region: eu-west-1
-  writeConnectionSecretToRef:
-    name: orders-db-credentials
 ```
 
-Behind the scenes, Crossplane translates this into the appropriate AWS RDS or Azure Database resource, applies the platform team's approved configuration (encryption, backup policy, VPC placement), and writes the connection secret directly into the namespace. The product team never touches the cloud console or writes infrastructure code.
+Behind the scenes, Crossplane translates this into the appropriate AWS RDS or Azure Database resource and applies the platform team's approved configuration (encryption, backup policy, VPC placement). The Composition also creates a connection Secret in the team's namespace. Crossplane v2 removed built-in connection-details handling for composite resources, so the Composition composes that Secret itself. The product team never touches the cloud console or writes infrastructure code.
 
 **Kratix** offers an alternative model where platform teams define "promises" — contracts describing what a capability provides and how it is fulfilled — with multi-cluster support built in from the start.
 
@@ -144,9 +148,11 @@ A platform-owned observability stack solves this by providing a pre-configured, 
 
 ```text
 Metrics:   Prometheus (collection) → Grafana (dashboards + alerting)
-Logs:      Promtail/Alloy (collection) → Loki (storage) → Grafana
+Logs:      Alloy (collection) → Loki (storage) → Grafana
 Traces:    OpenTelemetry SDK → Tempo → Grafana
 ```
+
+Grafana Alloy is the collector to standardize on. Promtail reached end of life on March 2, 2026, and Grafana Agent before it, so clusters still running either should migrate (`alloy convert` automates most of it).
 
 The platform team defines and maintains:
 
@@ -167,27 +173,37 @@ Security should be a property of the platform, not a responsibility of individua
 A representative policy set applied at the platform layer:
 
 ```yaml
-# Kyverno policy: require signed images
-apiVersion: kyverno.io/v1
-kind: ClusterPolicy
+# Kyverno ImageValidatingPolicy: require signed images
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
 metadata:
   name: require-signed-images
 spec:
-  validationFailureAction: Enforce
-  rules:
-    - name: verify-image-signature
-      match:
-        resources:
-          kinds: [Pod]
-      verifyImages:
-        - imageReferences:
-            - "ghcr.io/company/*"
-          attestors:
-            - entries:
-                - keyless:
-                    subject: "https://github.com/company/*"
-                    issuer: "https://token.actions.githubusercontent.com"
+  validationActions: [Deny]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  matchImageReferences:
+    - glob: "ghcr.io/company/*"
+  attestors:
+    - name: github
+      cosign:
+        keyless:
+          identities:
+            - subjectRegExp: '^https://github\.com/company/.+'
+              issuer: "https://token.actions.githubusercontent.com"
+        ctlog:
+          url: "https://rekor.sigstore.dev"
+  validations:
+    - expression: >-
+        images.containers.map(image, verifyImageSignatures(image, [attestors.github])).all(e, e > 0)
+      message: "Image must be signed by a company GitHub Actions workflow"
 ```
+
+Kyverno's older `ClusterPolicy` type (with `verifyImages` rules) was deprecated in 1.19 and removed in 1.20, so the example uses the CEL-based `ImageValidatingPolicy`. If you already run `ClusterPolicy` objects, migrate them before upgrading to 1.20.
 
 This policy ensures that any pod deploying a company-owned image must have a verifiable Sigstore/Cosign signature — enforced at admission, not audited after the fact. Unsigned images are blocked. Teams cannot accidentally deploy unscanned builds to production.
 

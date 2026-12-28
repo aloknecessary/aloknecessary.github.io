@@ -1,7 +1,7 @@
 ---
 title: "Fresh VM to Dev Infra: The Complete Setup Guide"
 date: 2026-03-04
-last_modified_at: 2026-03-04
+last_modified_at: 2026-12-28T14:40:00+05:30
 author: Alok Ranjan Daftuar
 description: "Step-by-step guide to bootstrapping a fresh Linux VM with Docker, GitHub self-hosted runner, SQL Server, Redis, Portainer, and Adminer via docker-compose."
 excerpt: "Bootstrap a production-ready dev infrastructure VM with Docker, GitHub Actions runner, SQL, Redis, Portainer and Adminer — from zero to running in under an hour."
@@ -13,13 +13,20 @@ tags: [docker, github-actions, self-hosted-runner, redis, sql-server, portainer,
 subcategory: ci-cd-runners
 series: "DevOps & Platform Engineering"
 series_order: 4
+update_note: |
+  **Dec 2026**
+
+  - Ubuntu 24.04 and 26.04 recommended for new VMs, as 22.04 standard support ends in 2027.
+  - `daemon.json` no longer pins `overlay2` or enables experimental mode (Docker Engine 29 defaults to the containerd image store).
+  - Portainer updated to the 2.45 LTS line, and the obsolete `version:` key removed from the Compose file.
+  - Fixed the runner removal command and the `docker compose ps` JSON parsing. Added notes on SQL Server 2025 and Adminer.
 ---
 
 ## Introduction
 
 Every team eventually needs a dedicated dev or staging VM — a place to run integration tests, host shared services, and fire CI/CD pipelines without routing everything through the cloud. Spinning one up correctly the first time saves hours of debugging later.
 
-This guide walks you through bootstrapping a fresh Ubuntu 22.04 LTS VM from a bare OS install to a fully operational developer infrastructure node. By the end you'll have: a hardened base OS, Docker with proper daemon configuration, a GitHub Actions self-hosted runner registered to your org, and a full stack of shared dev services — SQL Server, Redis, Portainer, and Adminer — all wired together via `docker-compose`.
+This guide walks you through bootstrapping a fresh Ubuntu LTS VM from a bare OS install to a fully operational developer infrastructure node. By the end you'll have: a hardened base OS, Docker with proper daemon configuration, a GitHub Actions self-hosted runner registered to your org, and a full stack of shared dev services — SQL Server, Redis, Portainer, and Adminer — all wired together via `docker-compose`.
 
 Everything here is reproducible. You can run it as a script, drop it into user-data for a cloud VM, or hand it to a teammate to replicate the setup.
 
@@ -45,7 +52,7 @@ Everything here is reproducible. You can run it as a script, drop it into user-d
 
 ## Prerequisites and Assumptions
 
-- **OS**: Ubuntu 22.04 LTS (adjust `apt` commands for other distros)
+- **OS**: Ubuntu LTS (adjust `apt` commands for other distros). The commands below work unchanged on 22.04, 24.04 and 26.04, and Docker supports all three. Use 24.04 or 26.04 for a new VM: standard support for 22.04 ends in spring 2027.
 - **VM spec**: Minimum 4 vCPU / 8 GB RAM / 50 GB disk. For SQL Server: 8 GB RAM is the realistic floor.
 - **Access**: SSH as a non-root user with `sudo` privileges
 - **GitHub**: Org-level or repo-level admin access to register a runner
@@ -188,11 +195,11 @@ sudo nano /etc/docker/daemon.json
   },
   "live-restore": true,
   "userland-proxy": false,
-  "storage-driver": "overlay2",
-  "metrics-addr": "127.0.0.1:9323",
-  "experimental": true
+  "metrics-addr": "127.0.0.1:9323"
 }
 ```
+
+> **Storage driver**: Docker Engine 29 and later uses the containerd image store by default on fresh installs, so this file no longer pins `"storage-driver": "overlay2"`. Pinning it would force the older graph driver, which Docker has deprecated. If you upgraded an older host, it keeps overlay2 until you switch.
 
 ```bash
 sudo systemctl daemon-reload
@@ -404,7 +411,7 @@ MSSQL_COLLATION=SQL_Latin1_General_CP1_CI_AS
 ACCEPT_EULA=Y
 
 # Portainer
-PORTAINER_VERSION=2.39.0-alpine
+PORTAINER_VERSION=2.45.6-alpine
 
 # Adminer
 ADMINER_VERSION=4.8.1
@@ -417,12 +424,12 @@ MSSQL_VERSION=2022-latest
 EOF
 ```
 
+> **Version notes**: SQL Server 2022 is still supported, and SQL Server 2025 (GA November 2025) is available as `2025-latest` if you want the current release. Adminer 4.8.1 predates Adminer 5 and 6 (6.3 is current). Before bumping it, check that the SQL Server driver and the `ADMINER_DESIGN` theme still work in the newer image. Portainer 2.45 is the current LTS line.
+
 ### docker-compose.yml
 
 ```yaml
 # /opt/dev-infra/services/docker-compose.yml
-version: "3.9"
-
 secrets:
   mssql_sa_password:
     file: ./secrets/mssql_sa_password
@@ -525,7 +532,7 @@ services:
           memory: 256M
 
   # ─────────────────────────────────────────
-  # Portainer CE 2.39 (Docker management UI)
+  # Portainer CE 2.45 LTS (Docker management UI)
   # HTTPS is on by default (port 9443) since CE 2.9 — no --ssl flag needed.
   # --sslcert/--sslkey deprecated since 2.35; use --tlscert/--tlskey instead.
   # ─────────────────────────────────────────
@@ -673,7 +680,7 @@ jobs:
     runs-on: [self-hosted, linux, dev-vm]   # Targets your VM runner
     
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Wait for SQL Server
         run: |
@@ -736,7 +743,7 @@ docker image prune -f        # Clean up dangling images
 # To manually update:
 cd /opt/dev-infra/runner
 sudo ./svc.sh stop
-sudo -u devops ./config.sh remove --token $(./token-refresh.sh)
+sudo -u devops ./config.sh remove --token <REMOVAL_TOKEN>   # from the runner's page in GitHub, or the API's remove-token endpoint
 
 # Re-download latest and re-register (use Step 4 commands)
 ```
@@ -780,7 +787,7 @@ chmod +x /opt/dev-infra/backup.sh
 ```bash
 # Quick status check — add to a daily cron or monitoring script
 docker compose -f /opt/dev-infra/services/docker-compose.yml ps --format json \
-  | jq -r '.[] | "\(.Name): \(.Status)"'
+  | jq -r '"\(.Name): \(.Status)"'
 ```
 
 ---
@@ -852,7 +859,7 @@ Ensure `portainer-data` is a named volume (not anonymous). The compose file abov
 
 Here's what you've built:
 
-Starting from a bare Ubuntu 22.04 VM, you now have a hardened OS baseline with UFW and SSH key auth, Docker Engine with production-grade daemon configuration and log rotation, a GitHub Actions self-hosted runner registered at the org level and running as a systemd service under a dedicated non-root user, and a full dev services stack — SQL Server 2022 Developer Edition with a persistent data volume, Redis 7.2 with AOF persistence and memory limits, Portainer CE 2.39 with default HTTPS on 9443 for container management, and Adminer for database access — all on an isolated bridge network with secrets managed via Docker secrets files rather than environment variables.
+Starting from a bare Ubuntu LTS VM, you now have a hardened OS baseline with UFW and SSH key auth, Docker Engine with production-grade daemon configuration and log rotation, a GitHub Actions self-hosted runner registered at the org level and running as a systemd service under a dedicated non-root user, and a full dev services stack — SQL Server 2022 Developer Edition with a persistent data volume, Redis 7.2 with AOF persistence and memory limits, Portainer CE 2.45 LTS with default HTTPS on 9443 for container management, and Adminer for database access — all on an isolated bridge network with secrets managed via Docker secrets files rather than environment variables.
 
 The entire setup is idempotent and reproducible. Store the `docker-compose.yml`, `.env`, and `config/` directory in a private git repo (exclude `secrets/` and `data/`) and you can rebuild this environment on a new VM in under 30 minutes.
 

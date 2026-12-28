@@ -44,6 +44,8 @@ Most tutorials show the broadest condition that works. Production requires preci
 
 The environment-scoped condition means an unapproved deployment cannot produce the token needed to assume the production role. The gate is enforced at the identity layer.
 
+These examples use the name-based `sub` format. Repositories created, renamed or transferred after July 15, 2026, or opted in, use an immutable format with numeric IDs (`repo:org@123456/repo@456789:...`), and trust policies must match whichever format the repository uses.
+
 ---
 
 ## Per-Job Role Architecture

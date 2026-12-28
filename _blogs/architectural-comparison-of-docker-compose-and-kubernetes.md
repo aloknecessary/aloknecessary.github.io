@@ -1,7 +1,7 @@
 ---
 title: "Kubernetes vs Docker Compose: Architectural Trade-offs, Value Principles, and When to Use What"
 date: 2026-02-06
-last_modified_at: 2026-02-06
+last_modified_at: 2026-12-28T14:40:00+05:30
 author: Alok Ranjan Daftuar
 description: "A deep architectural comparison of Docker Compose and Kubernetes, focusing on system design principles, trade-offs, and real-world usage decisions."
 excerpt: "A deep architectural comparison of Docker Compose and Kubernetes, focusing on system design principles, trade-offs, and real-world usage decisions."
@@ -13,6 +13,12 @@ tags: ["kubernetes", "docker-compose", "container-architecture", "cloud-native",
 subcategory: platform-containers
 series: "DevOps & Platform Engineering"
 series_order: 2
+update_note: |
+  **Dec 2026**
+
+  - Scaling command uses `docker compose` (Compose v1 is end of life).
+  - Clarified what Compose restart policies do and do not cover.
+  - Noted the March 2026 retirement of Ingress NGINX and the Gateway API alternative.
 ---
 
 ## Introduction
@@ -142,10 +148,9 @@ You declare the **desired state**, Kubernetes continuously works to maintain it.
 
 ### Docker Compose
 
-- Scaling is manual (`docker-compose up --scale`)
+- Scaling is manual (`docker compose up --scale`)
 - No awareness of node failure
-- No health-based rescheduling
-- Containers die = services die
+- No rescheduling onto another host. Restart policies and health checks can restart a crashed container on the same machine, but if the machine goes down, the services go with it
 
 This makes Compose unsuitable for **mission-critical workloads**.
 
@@ -179,7 +184,7 @@ Kubernetes treats failure as a **first-class design assumption**, not an edge ca
 
 - Each pod gets its own IP
 - Services abstract pod lifecycles
-- Ingress controllers manage north-south traffic
+- Ingress or Gateway API controllers manage north-south traffic. The community Ingress NGINX controller was retired in March 2026 and no longer receives security fixes, so new clusters should start with a Gateway API implementation
 - Supports service meshes for advanced traffic control
 
 This enables **production-grade networking patterns** like:
