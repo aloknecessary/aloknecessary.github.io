@@ -1,7 +1,7 @@
 ---
 title: "OTel GenAI Conventions: The Vocabulary and Its Stability"
-date: 2026-12-07
-last_modified_at: 2026-12-10T12:25:56+05:30
+date: 2026-12-28
+last_modified_at: 2026-12-28T11:25:56+05:30
 author: Alok Ranjan Daftuar
 description: "OpenTelemetry's GenAI semantic conventions give agents a shared vocabulary, but every gen_ai.* name is still at Development stability. This post covers the vocabulary worth learning, the mapping layer that contains churn, and the contract test that catches drift before a dashboard goes blank."
 excerpt: "Adopting OpenTelemetry's GenAI conventions does not mean adopting stable names: the first standalone release listed twenty breaking changes. Here is the vocabulary worth learning, and a mapping layer that makes a rename a one-file change."
