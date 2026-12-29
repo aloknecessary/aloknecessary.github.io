@@ -21,7 +21,7 @@ Multi-AZ protects against data center failures. It does not protect against:
 - **Regional service outages** — SQS, Lambda, DynamoDB, Cosmos DB are all regional.
 - **Shared fate dependencies** — IAM, Secrets Manager, Key Vault are regional. If your app cannot retrieve secrets, it doesn't matter that compute is healthy across three AZs.
 
-The December 2021 AWS us-east-1 incident demonstrated this. Services in unaffected AZs experienced degradation because their dependencies were not AZ-independent.
+The December 2021 AWS us-east-1 incident demonstrated this. Internal network congestion degraded services across the Region, including ones customers assumed were multi-AZ resilient, because the shared dependency was regional.
 
 ---
 

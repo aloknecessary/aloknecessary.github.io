@@ -1,7 +1,7 @@
 ---
 title: "Modernising the Lifted Workload: The Architectural Decisions That Separate Cloud-Native from Cloud-Hosted"
 date: 2026-07-03
-last_modified_at: 2026-07-03
+last_modified_at: 2026-12-30T14:28:00+05:30
 author: Alok Ranjan Daftuar
 description: "A modernisation roadmap for lifted workloads — covering workload assessment, managed service substitution, stateless redesign, the strangler fig pattern, Kubernetes readiness criteria, and autoscaling that reflects real load."
 excerpt: "Kubernetes does not make your architecture better automatically. This post covers the graduation path from 'it's running on VMs' to genuinely cloud-native."
@@ -13,6 +13,11 @@ tags: [kubernetes, cloud, modernisation, container-architecture, cloud-native, a
 subcategory: architecture
 series: "Cloud Architecture"
 series_order: 3
+update_note: |
+  **Dec 2026**
+
+  - Kubernetes production adoption updated to the CNCF 2025 survey figure (82%).
+  - Routing-layer example no longer suggests Ingress NGINX, which was retired in March 2026.
 ---
 
 Kubernetes does not make your architecture better automatically. This post covers the graduation path from "it's running on VMs" to genuinely cloud-native — the strangler fig pattern, stateless redesign, managed service substitution, autoscaling that reflects real load, and the criteria for knowing when Kubernetes is the right next step and when it isn't.
@@ -40,7 +45,7 @@ The [previous post in this series](/blogs/lift-and-shift-fails-quietly/) ended w
 
 For most teams, "modernisation" means Kubernetes. And for many of them, that turns out to be the second mistake after lift-and-shift.
 
-Kubernetes is exceptional infrastructure. It is also genuinely complex, operationally demanding, and misapplied to a surprisingly large fraction of workloads that would run better — cheaper, simpler, with less operational overhead — on managed services or even well-configured container platforms without the full orchestration layer. The instinct to reach for Kubernetes is understandable: it's the CNCF-blessed default, it has deep ecosystem support, and 66% of organisations are now running production workloads on it. But "everyone uses it" is not the same as "it's the right tool for your specific lifted workload right now."
+Kubernetes is exceptional infrastructure. It is also genuinely complex, operationally demanding, and misapplied to a surprisingly large fraction of workloads that would run better — cheaper, simpler, with less operational overhead — on managed services or even well-configured container platforms without the full orchestration layer. The instinct to reach for Kubernetes is understandable: it's the CNCF-blessed default, it has deep ecosystem support, and 82% of container users now run it in production (CNCF 2025 Annual Survey). But "everyone uses it" is not the same as "it's the right tool for your specific lifted workload right now."
 
 This post is not a Kubernetes criticism. It's a modernisation roadmap. The questions it addresses: how do you assess a lifted workload for its cloud-native readiness, what is the graduation path from VM-based hosting to genuine cloud-native architecture, when does Kubernetes earn its complexity for a specific workload, and when is a managed service the better answer? The goal is a workload that's genuinely easier to operate, scale, and reason about — not one that's traded its on-premises complexity for Kubernetes YAML complexity with a Helm chart on top.
 
@@ -169,7 +174,7 @@ Phase 5: Monolith retired
                              └──▶ [Product Service]
 ```
 
-The routing layer is the linchpin. It must be in place before the first extraction, because it's what allows traffic to be split between the monolith and new services without a client-side change or a hard cutover. In AWS this is typically an Application Load Balancer with path-based routing rules or an API Gateway with Lambda authorisers. In Azure, API Management or an Application Gateway. For Kubernetes-only deployments, an Ingress controller (NGINX, Traefik) with path-based routing achieves the same thing.
+The routing layer is the linchpin. It must be in place before the first extraction, because it's what allows traffic to be split between the monolith and new services without a client-side change or a hard cutover. In AWS this is typically an Application Load Balancer with path-based routing rules or an API Gateway with Lambda authorisers. In Azure, API Management or an Application Gateway. For Kubernetes-only deployments, a Gateway API implementation (or an Ingress controller such as Traefik) with path-based routing achieves the same thing. The community Ingress NGINX controller was retired in March 2026, so it is not a good choice for a new routing layer.
 
 Three rules that govern which bounded context to extract first:
 
