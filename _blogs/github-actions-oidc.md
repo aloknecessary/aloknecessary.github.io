@@ -1,7 +1,7 @@
 ---
 title: "GitHub Actions OIDC: Eliminating Long-Lived Credentials from Your CI/CD Pipeline"
 date: 2026-07-27
-last_modified_at: 2026-07-27T12:41:00+05:30
+last_modified_at: 2026-12-28T14:40:00+05:30
 author: Alok Ranjan Daftuar
 description: "A production implementation guide to GitHub Actions OIDC authentication for AWS and Azure - trust policy design, sub claim scoping, per-job role architecture, reusable workflow federation, the migration path from static secrets, and the audit trail OIDC gives you that stored credentials never could."
 excerpt: "OpenID Connect eliminates long-lived CI/CD credentials at the architectural level. This post covers the full implementation for AWS and Azure - OIDC provider setup, trust policy scoping, per-job role architecture, reusable workflow federation, the migration path from static secrets, and the audit trail that stored credentials structurally cannot provide."
@@ -13,6 +13,13 @@ tags: [github-actions, oidc, aws, azure, security, ci-cd, devops, iam, authentic
 subcategory: ci-cd-runners
 series: "DevOps & Platform Engineering"
 series_order: 6
+update_note: |
+  **Dec 2026**
+
+  - Immutable subject claims: added the new `sub` format and the effect of renames and transfers on trust policies.
+  - AWS OIDC provider setup no longer needs a thumbprint.
+  - Corrected the five-minute token window: the login actions request the token in the same step that uses it.
+  - Workflow examples updated to current action versions. `configure-aws-credentials@v6` needs runner v2.327.1 or later.
 ---
 
 Every GitHub Actions workflow that deploys to AWS or Azure needs cloud credentials. The question is what form those credentials take.
@@ -70,9 +77,9 @@ AWS STS / Azure Token Endpoint
 GitHub Actions Job (continues with temporary credentials)
 ```
 
-Two things worth noting from this flow. First: the JWT expires in five minutes. If your workflow has a long-running step before the `configure-aws-credentials` action runs, the token may expire before it's exchanged. Always authenticate first, before any long-running setup steps. Second: the `sub` claim is the primary trust condition — it encodes the repository, ref (branch/tag/PR), and environment. Every trust policy decision you make is essentially a decision about which `sub` values you trust.
+Two things worth noting from this flow. First: the JWT expires five minutes after it is issued. The login action requests the token when its own step runs, so the clock starts then, not at the start of the job. The window only matters if something delays the exchange between the request and the call to AWS STS or Azure, such as a custom script that fetches the token and uses it later. Second: the `sub` claim is the primary trust condition — it encodes the repository, ref (branch/tag/PR), and environment. Every trust policy decision you make is essentially a decision about which `sub` values you trust.
 
-> **July 2026 change:** For repositories created after July 15, 2026, or that have opted into immutable subject claims, the `sub` claim includes the numeric owner and repository IDs rather than the mutable names. This means a repository rename no longer breaks your trust policy — the ID is stable. New repositories should opt into this immediately; existing repositories can migrate via repository settings.
+> **July 2026 change:** For repositories created after July 15, 2026, or that have opted into immutable subject claims, the `sub` claim carries the numeric owner and repository IDs next to the names: `repo:your-org@123456/your-repo@456789:ref:refs/heads/main` instead of `repo:your-org/your-repo:ref:refs/heads/main`. The IDs stay stable when a repository is renamed or transferred, and they stop a recycled name from matching an old trust policy. Repositories renamed or transferred after July 15, 2026 also switch to the new format, so a trust policy written with names will stop matching them. The examples in this post use the name-based form. For a repository on the immutable format, substitute the `OWNER@ID/REPO@ID` form in your trust policies. Existing repositories can opt in at the organization or repository level in the OIDC settings.
 
 ---
 
@@ -87,14 +94,13 @@ The OIDC provider is created once per AWS account, not per repository. All your 
 # This is idempotent — safe to run even if it already exists
 aws iam create-open-id-connect-provider \
   --url https://token.actions.githubusercontent.com \
-  --client-id-list sts.amazonaws.com \
-  --thumbprint-list 6938fd4d98bab03faadb97b34396831e3780aea1
+  --client-id-list sts.amazonaws.com
 
 # Verify it was created
 aws iam list-open-id-connect-providers
 ```
 
-The thumbprint is GitHub's OIDC provider certificate thumbprint. AWS uses it to verify tokens are genuinely from GitHub. GitHub rotates this certificate periodically — when they do, AWS automatically fetches the new thumbprint if the provider was created correctly, but it's worth confirming after any GitHub certificate rotation announcement.
+No thumbprint is needed. Since mid-2023, AWS validates GitHub's token signatures against its own library of trusted root certificate authorities and ignores any thumbprint configured for this provider. Older guides pass `--thumbprint-list 6938fd4d98bab03faadb97b34396831e3780aea1`, and some older tooling still insists on a value. If yours does, the value stays in the configuration but plays no part in validation, so there is no thumbprint to rotate or re-confirm.
 
 Now create the IAM role. The trust policy is the critical part — covered in detail in the next section. The Terraform definition is the recommended approach for any production setup because it makes the trust conditions explicit, reviewable, and version-controlled:
 
@@ -262,9 +268,9 @@ jobs:
       id-token: write   # required for OIDC token request
       contents: read
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: arn:aws:iam::123456789:role/github-actions-plan
           # IAM trust policy sub: repo:your-org/your-repo:ref:refs/heads/main
@@ -281,7 +287,7 @@ jobs:
         run: terraform plan -out=tfplan
 
       - name: Upload plan artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: tfplan
           path: tfplan
@@ -298,9 +304,9 @@ jobs:
     outputs:
       image-tag: ${{ steps.meta.outputs.version }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: arn:aws:iam::123456789:role/github-actions-ecr-push
           # IAM trust policy sub: repo:your-org/your-repo:ref:refs/heads/main
@@ -321,7 +327,7 @@ jobs:
           tags: type=sha,prefix=,format=short
 
       - name: Build and push image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           push: true
@@ -338,9 +344,9 @@ jobs:
       id-token: write
       contents: read
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: arn:aws:iam::123456789:role/github-actions-deploy-production
           # IAM trust policy sub: repo:your-org/your-repo:environment:production
@@ -353,7 +359,7 @@ jobs:
       - uses: hashicorp/setup-terraform@v4
 
       - name: Download plan artifact
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: tfplan
 
@@ -413,7 +419,7 @@ jobs:
       id-token: write   # required for OIDC token request
       contents: read
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - uses: azure/login@v3
         with:
@@ -437,7 +443,7 @@ jobs:
         run: terraform plan -out=tfplan
 
       - name: Upload plan artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: tfplan
           path: tfplan
@@ -454,7 +460,7 @@ jobs:
     outputs:
       image-tag: ${{ steps.meta.outputs.version }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - uses: azure/login@v3
         with:
@@ -475,7 +481,7 @@ jobs:
           tags: type=sha,prefix=,format=short
 
       - name: Build and push image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           push: true
@@ -492,7 +498,7 @@ jobs:
       id-token: write
       contents: read
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - uses: azure/login@v3
         with:
@@ -507,7 +513,7 @@ jobs:
       - uses: hashicorp/setup-terraform@v4
 
       - name: Download plan artifact
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: tfplan
 
@@ -572,7 +578,7 @@ If your workflows currently use static credentials stored in GitHub secrets, the
 # Step 1: Add OIDC authentication alongside existing static credentials
 # Both methods are present — OIDC is tested, static credentials remain as fallback
 - name: Configure AWS (OIDC — testing)
-  uses: aws-actions/configure-aws-credentials@v4
+  uses: aws-actions/configure-aws-credentials@v6
   with:
     role-to-assume: arn:aws:iam::123456789:role/github-actions-deploy
     aws-region: eu-west-1
@@ -580,7 +586,7 @@ If your workflows currently use static credentials stored in GitHub secrets, the
   # Comment this out and uncomment below to fall back during migration
 
 # - name: Configure AWS (static — fallback during migration)
-#   uses: aws-actions/configure-aws-credentials@v4
+#   uses: aws-actions/configure-aws-credentials@v6
 #   with:
 #     aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
 #     aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -666,7 +672,7 @@ The OIDC token endpoint is unreachable or the token request URL is malformed. Ch
 
 **Token expired before use**
 
-The OIDC JWT is valid for five minutes from issue time. Always put `configure-aws-credentials` or `azure/login` as the first step in the job — before `actions/checkout`, before `npm ci`, before anything that could take time. The temporary credentials returned after the exchange are cached for the role's session duration (15 minutes to one hour) and are not time-sensitive once issued; only the initial JWT exchange races the five-minute clock.
+The OIDC JWT is valid for five minutes from issue time. The official login actions request the token and exchange it within the same step, so they rarely hit this. It shows up when you fetch the token yourself, as in the debug step above or in a custom script, and then wait before presenting it. Request the token immediately before you use it. The temporary credentials returned after the exchange last for the role's session duration (15 minutes to one hour) and are not time-sensitive once issued; only the initial JWT exchange races the five-minute clock.
 
 ---
 
@@ -674,15 +680,15 @@ The OIDC JWT is valid for five minutes from issue time. Always put `configure-aw
 
 Before retiring static credentials in favour of OIDC:
 
-- [ ] **OIDC identity provider created in AWS** — once per account; thumbprint confirmed
+- [ ] **OIDC identity provider created in AWS** — once per account
 - [ ] **Entra ID app registration and federated credentials created in Azure** — one per environment/scope combination
 - [ ] **Trust policies use environment-scoped `sub` for production roles** — not branch-only; coupled to GitHub Environment protection rules
 - [ ] **Trust policies use branch-scoped `sub` for staging roles** — `ref:refs/heads/main`, not wildcard
 - [ ] **Trust policies never use org-wildcard `sub`** — no `repo:your-org/*` on any role with meaningful permissions
 - [ ] **One IAM role per deployment responsibility** — plan role, ECR push role, deploy role are separate with separate permission scopes
 - [ ] **`id-token: write` set per-job** — not at workflow level; each job declares only what it needs
-- [ ] **`configure-aws-credentials` / `azure/login` runs first** — before any long-running steps; token expires in 5 minutes
-- [ ] **Immutable subject claims opted in** — for repositories on or after July 15, 2026; for older repositories, opt in via repository settings
+- [ ] **Tokens requested right before use** — the JWT expires 5 minutes after issue; the official login actions already do this
+- [ ] **Trust policies match the `sub` format each repository uses** — immutable (`OWNER@ID/REPO@ID`) for repositories created, renamed or transferred after July 15, 2026 or opted in; name-based otherwise
 - [ ] **Migration verified end-to-end on a branch** before removing static credentials
 - [ ] **Static credentials deleted from cloud provider** — not just removed from GitHub secrets; the IAM user / service principal is gone
 - [ ] **CloudTrail / Azure Monitor queried** to confirm OIDC sessions appear with correct session names and GitHub context

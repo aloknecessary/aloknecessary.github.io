@@ -24,6 +24,22 @@ The trouble shows up gradually. Rules accumulate with no owner. A group created 
 
 This article is about the design habits that keep that from happening. It builds on the SG-versus-NACL comparison in [VPC Networking Fundamentals](/blogs/aws-vpc-networking-fundamentals/), and touches the earlier pieces where security groups appear: the [load balancer](/blogs/aws-load-balancer-internals-alb-nlb-gwlb/) article's ALB-to-target pattern, the [endpoint](/blogs/aws-vpc-endpoints-gateway-vs-interface/) article's per-endpoint security group, and the [multi-account](/blogs/aws-multi-account-networking/) article's split of centralized routing and decentralized security groups. This is design reasoning from how the features behave, not a record of one specific deployment.
 
+<!-- markdownlint-disable-next-line MD001 -->
+### Table of Contents
+
+- [The mental model worth keeping](#the-mental-model-worth-keeping)
+- [Pattern 1: reference security groups, not CIDRs](#pattern-1-reference-security-groups-not-cidrs)
+- [Pattern 2: compose several small groups per interface](#pattern-2-compose-several-small-groups-per-interface)
+- [Pattern 3: remove inbound SSH entirely](#pattern-3-remove-inbound-ssh-entirely)
+- [Pattern 4: managed prefix lists for shared address sets](#pattern-4-managed-prefix-lists-for-shared-address-sets)
+- [Pattern 5: control egress, not just ingress](#pattern-5-control-egress-not-just-ingress)
+- [Pattern 6: keep the default security group empty](#pattern-6-keep-the-default-security-group-empty)
+- [NACLs: the coarse guardrail](#nacls-the-coarse-guardrail)
+- [Cross-VPC and cross-account referencing](#cross-vpc-and-cross-account-referencing)
+- [Enforcing a baseline across accounts](#enforcing-a-baseline-across-accounts)
+- [Debugging: telling a security group from a NACL](#debugging-telling-a-security-group-from-a-nacl)
+- [A short checklist](#a-short-checklist)
+
 ## The mental model worth keeping
 
 A security group isn't attached to a subnet or an instance in the abstract. It's attached to a **network interface**, and it's a **stateful, allow-only** filter evaluated cumulatively: if any rule in any attached group allows the traffic, it's allowed. There's no deny, and no ordering. A NACL is the opposite on nearly every axis: subnet-scoped, stateless, numbered, with both allow and deny rules and first-match-wins.

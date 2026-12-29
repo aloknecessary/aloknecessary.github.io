@@ -1,6 +1,6 @@
 ---
 title: "OTel GenAI Conventions: The Vocabulary and Its Stability"
-published: false
+published: true
 description: OpenTelemetry's GenAI semantic conventions give agents a shared vocabulary, but every gen_ai.* name is still at Development stability — the first standalone release listed twenty breaking changes.
 tags: opentelemetry, observability, ai-agents, devops
 canonical_url: https://aloknecessary.in/blogs/otel-genai-conventions-vocabulary-and-stability/

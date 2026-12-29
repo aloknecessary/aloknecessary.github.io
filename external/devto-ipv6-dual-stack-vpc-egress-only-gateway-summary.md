@@ -1,6 +1,6 @@
 ---
 title: "IPv6 in AWS: Dual-Stack VPCs, Egress-Only Gateways, and What Doesn't Carry Over from IPv4"
-published: false
+published: true
 description: IPv6 in a VPC isn't IPv4 with longer addresses — no NAT, no private range by default, and exposure is purely routes and filters.
 tags: aws, ipv6, networking, terraform
 canonical_url: https://aloknecessary.in/blogs/ipv6-dual-stack-vpc-egress-only-gateway/

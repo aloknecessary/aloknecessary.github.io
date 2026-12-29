@@ -9,7 +9,7 @@ cover_image:
 
 "Add a service mesh" has become the Kubernetes equivalent of "make everything private." The reasoning seems unassailable: mTLS, observability, traffic management — all handled transparently. But the recommendation rarely comes with the operational bill attached.
 
-At 1,000 pods, traditional Envoy sidecars consume approximately 70 GB of memory — before a single byte of application traffic. The latency overhead of Istio's traditional sidecar mTLS: +166% at high load. Compared to 8% for Istio Ambient and 33% for Linkerd.
+At 1,000 pods, traditional Envoy sidecars consume approximately 70 GB of memory — before a single byte of application traffic. The latency overhead of Istio's traditional sidecar mTLS: +166% at 3,200 RPS in one academic benchmark. Compared to 8% for Istio Ambient and 33% for Linkerd.
 
 ---
 
@@ -31,7 +31,7 @@ Traditional sidecar overhead (Istio + Envoy):
   1,000 pods: ~72 GB memory overhead
   Monthly cost for proxy memory alone: ~$4,284
 
-Latency at high load:
+Latency at 3,200 RPS (arXiv 2411.02267):
   Istio sidecar:  +166%
   Linkerd:        +33%
   Istio Ambient:  +8%
@@ -61,11 +61,11 @@ Plus: operational overhead of debugging Envoy config, pilot reconciliation, side
 
 ## The 2026 Landscape Has Changed
 
-**Istio Ambient Mode** (GA in 1.25): per-node ztunnel handles L4 mTLS, 90%+ memory reduction, 8% latency overhead.
+**Istio Ambient Mode** (GA since 1.24): per-node ztunnel handles L4 mTLS, 90%+ memory reduction, 8% latency overhead.
 
 **Cilium Service Mesh**: eBPF at kernel level, no sidecar, 40–60% network overhead reduction vs traditional proxies.
 
-If overhead was your objection before mid-2025, re-evaluate.
+If overhead was your objection before Ambient went GA in November 2024, re-evaluate.
 
 ---
 
@@ -73,7 +73,7 @@ If overhead was your objection before mid-2025, re-evaluate.
 
 - **mTLS**: cert-manager + NetworkPolicy + IRSA/Workload Identity
 - **Observability**: OpenTelemetry with DaemonSet collector
-- **Traffic management**: Argo Rollouts + NGINX Ingress weighted routing
+- **Traffic management**: Argo Rollouts + Gateway API weighted routing (Ingress NGINX was retired in March 2026)
 
 ---
 

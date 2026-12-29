@@ -18,7 +18,7 @@ Multi-AZ for RDS doubles your database instance cost. Exactly doubles. A `db.r8g
 **Provides:**
 
 - Synchronous standby in a different AZ (same region)
-- Automatic failover in 35–60 seconds
+- Automatic failover, typically 60–120 seconds for an instance deployment (under 35 seconds for a Multi-AZ DB cluster)
 - Zero data loss (RPO = 0)
 
 **Does NOT provide:**

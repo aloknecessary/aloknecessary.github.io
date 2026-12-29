@@ -1,7 +1,7 @@
 ---
 title: "How pre-baked Docker images can significantly reduce CI setup time and improve reliability."
 date: 2026-02-03
-last_modified_at: 2026-02-03
+last_modified_at: 2026-12-28T14:40:00+05:30
 author: Alok Ranjan Daftuar
 description: "Speeding Up CI Pipelines with a Custom Playwright + Azure CLI Docker Image"
 excerpt: "Modern CI/CD pipelines waste time repeatedly installing the same tools. Learn how pre-baked Docker images eliminate repetitive setup work, improve reliability, and save several minutes per pipeline run."
@@ -12,6 +12,11 @@ tags: [docker, playwright, github-actions, devops, automation, multi-architectur
 subcategory: ci-cd-runners
 series: "DevOps & Platform Engineering"
 series_order: 1
+update_note: |
+  **Dec 2026**
+
+  - Example workflow now uses `actions/checkout@v7`.
+  - Added a note on pinning the image tag to your Playwright version.
 ---
 
 Modern CI/CD pipelines are powerful, but they are often **wasteful by default**.
@@ -166,7 +171,7 @@ jobs:
       options: --ipc=host --user root
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install dependencies
         run: npm ci
@@ -174,3 +179,5 @@ jobs:
       - name: Run tests
         run: npx playwright test
 ```
+
+The example uses `latest` for brevity. For the deterministic runs described above, pin the tag to the Playwright version in your `package.json`. The image publishes a tag per Playwright release (for example `1.65.2`), and a mismatch between the installed `@playwright/test` package and the browsers baked into the image is a common reason a run fails before any browser launches.

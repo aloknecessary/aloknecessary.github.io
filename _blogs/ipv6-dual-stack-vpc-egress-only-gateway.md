@@ -20,6 +20,20 @@ Most teams meet IPv6 as a checkbox: "enable IPv6" on the VPC, and expect everyth
 
 This article closes the AWS Network Architecture series. It revisits the main pieces from [VPC Networking Fundamentals](/blogs/aws-vpc-networking-fundamentals/) through the IPv6 lens: addressing, internet access, filtering, routing across VPCs, DNS, and load balancers. It also gives the practical reasons to bother, one of which is a line item on the bill.
 
+<!-- markdownlint-disable-next-line MD001 -->
+### Table of Contents
+
+- [Why bother](#why-bother)
+- [How addressing works](#how-addressing-works)
+- [Dual-stack and IPv6-only](#dual-stack-and-ipv6-only)
+- [Internet access: no NAT, and no public-IP switch](#internet-access-no-nat-and-no-public-ip-switch)
+- [Filtering: separate rules for separate families](#filtering-separate-rules-for-separate-families)
+- [Routing across VPCs and to on-premises](#routing-across-vpcs-and-to-on-premises)
+- [DNS and load balancers](#dns-and-load-balancers)
+- [What doesn't carry over: application and tooling checks](#what-doesnt-carry-over-application-and-tooling-checks)
+- [A rollout order that limits risk](#a-rollout-order-that-limits-risk)
+- [Where the series ends up](#where-the-series-ends-up)
+
 ## Why bother
 
 Two reasons carry most of the weight in practice.

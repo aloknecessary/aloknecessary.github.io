@@ -1,7 +1,7 @@
 ---
 title: "Multi-AZ by Default: When High Availability Costs More Than the Downtime It Prevents"
 date: 2026-07-08
-last_modified_at: 2026-07-08
+last_modified_at: 2026-12-28T16:00:00+05:30
 author: Alok Ranjan Daftuar
 description: "The 'always run Multi-AZ' mandate is one of the most expensive defaults in cloud architecture. This post examines what Multi-AZ actually protects against, what it doesn't, the workload classes where single-AZ with a fast restore strategy is both cheaper and operationally simpler, and a decision framework that ties availability investment to actual business cost."
 excerpt: "Multi-AZ doubles your database cost. That premium requires a business case, not a default. This post covers what Multi-AZ actually protects against, when Single-AZ with fast restore is the right answer, and a decision framework that ties availability investment to actual downtime cost."
@@ -13,6 +13,12 @@ tags: [cloud-architecture, aws, azure, rds, multi-az, high-availability, cost-op
 subcategory: architecture
 series: "Cloud Defaults Reconsidered"
 series_order: 2
+update_note: |
+  **Dec 2026**
+
+  - Failover time for RDS Multi-AZ instance deployments corrected to 60-120 seconds (AWS documents under 35 seconds only for Multi-AZ DB clusters).
+  - Cross-AZ transfer section reworked: Multi-AZ replication traffic is not billed, and the app-to-database transfer charge applies to Single-AZ too.
+  - SLA wording softened to match the current RDS SLA, which is written around Multi-AZ.
 ---
 
 ## Introduction
@@ -53,7 +59,7 @@ Before the trade-offs, the precise definition — because most of the misapplica
 **What Multi-AZ provides:**
 
 - A synchronous standby instance in a different Availability Zone within the same region
-- Automatic failover to the standby if the primary instance or its AZ fails — typically completing in 35–60 seconds for RDS Multi-AZ instance, under 35 seconds for RDS Multi-AZ DB cluster
+- Automatic failover to the standby if the primary instance or its AZ fails — typically 60–120 seconds for an RDS Multi-AZ instance deployment, and under 35 seconds for an RDS Multi-AZ DB cluster
 - Zero data loss (RPO = 0) because replication is synchronous — every write is acknowledged only after it lands on both primary and standby
 - No application connection string changes on failover — AWS updates the DNS record for the endpoint
 
@@ -71,7 +77,7 @@ The confusion between Multi-AZ and multi-region is the single most expensive mis
 | Deployment | Standby Readable | Failover Time | Cost vs Single-AZ | Protects Against |
 | --- | --- | --- | --- | --- |
 | Single-AZ | N/A | Manual recovery | 1x | Nothing automatic |
-| Multi-AZ Instance | No | ~35–60 seconds | 2x | AZ failure, instance failure |
+| Multi-AZ Instance | No | ~60–120 seconds | 2x | AZ failure, instance failure |
 | Multi-AZ DB Cluster | Yes (2 readable standbys) | ~35 seconds | ~3x | AZ failure + read scalability |
 | Aurora Multi-AZ | Yes | <30 seconds | Higher base + shared storage | AZ failure + read scalability |
 
@@ -84,7 +90,7 @@ The confusion between Multi-AZ and multi-region is the single most expensive mis
 The cost doubling is exact and unavoidable:
 
 ```text
-RDS PostgreSQL us-east-1 (May 2026 on-demand rates):
+RDS PostgreSQL us-east-1 (May 2026 on-demand rates; check current pricing):
 
 db.t4g.medium:
   Single-AZ:  $0.068/hr  =  $49.64/month
@@ -105,25 +111,25 @@ db.r8g.2xlarge:
 That number needs a business case before it's treated as a default.
 ```
 
-### Cross-AZ Data Transfer Cost
+### Cross-AZ Data Transfer: A Separate Cost, Not a Multi-AZ Charge
 
-Multi-AZ also adds cross-AZ data transfer charges that accumulate quietly: $0.01/GB in each direction, billed bidirectionally — both EC2-to-RDS writes and RDS-to-EC2 reads count when your application tier and database standby are in different AZs. For read-heavy workloads with significant throughput, this adds up.
+Cross-AZ data transfer costs $0.01/GB in each direction, and it does show up on bills for Multi-AZ databases. It is worth being precise about why. The synchronous replication between the primary and the standby is not billed. What is billed is traffic between your application tier and the database when they sit in different AZs.
+
+That cost depends on where your application and database instances are placed, not on whether Multi-AZ is enabled. A Single-AZ database with application pods spread across three AZs pays the same cross-AZ charge on two thirds of its traffic. After a failover, the new primary sits in a different AZ from some of your application instances, so the pattern changes, but the charge is not a premium for Multi-AZ itself.
 
 ```text
-Example: 10TB/month cross-AZ data transfer
+Example: 10TB/month of app ↔ database traffic crossing an AZ boundary
   Write path (app → RDS):  10TB × $0.01/GB = $102.40
   Read path (RDS → app):   10TB × $0.01/GB = $102.40
   Monthly transfer cost:   $204.80
   Annual transfer cost:    $2,457.60
 
-Add this to the instance cost premium.
-Total annual Multi-AZ cost for one db.m5.large at 10TB/month:
-  Instance premium:   $1,559
-  Transfer cost:      $2,458
-  Total:              $4,017/year
-
-For one mid-sized database. Not a fleet.
+This applies to Single-AZ and Multi-AZ alike.
+Fixes are architectural: keep chatty app-to-database paths in one AZ
+where you can, and use topology-aware routing for read replicas.
 ```
+
+For the Multi-AZ decision itself, the instance premium is the number that matters.
 
 ### The Non-Production Environment Problem
 
@@ -230,14 +236,14 @@ The most straightforward case. Development and staging exist to test code, not t
 
 ### Internal Tooling and Admin Applications
 
-Internal dashboards, reporting tools, CMS platforms, admin panels — applications used by internal employees with limited hours and tolerance for brief unavailability. When the availability requirement is "should be up during business hours most of the time," Multi-AZ's 35-second failover guarantee is dramatically over-engineered.
+Internal dashboards, reporting tools, CMS platforms, admin panels — applications used by internal employees with limited hours and tolerance for brief unavailability. When the availability requirement is "should be up during business hours most of the time," Multi-AZ's automatic failover is dramatically over-engineered.
 
 ```text
 Scenario: Internal HR system, 50 users, used Monday-Friday 09:00-18:00
 
 With Multi-AZ:
   Annual premium:       $1,559 (db.m5.large)
-  Protection:           35-second failover if AZ fails
+  Protection:           Automatic failover (typically 60–120 seconds) if AZ fails
   Probability of AZ failure affecting this system: Low
   User impact if 30-min outage occurs:  "Oh well, try again later"
 
@@ -288,7 +294,7 @@ With this configuration, three pods across three AZs — if one AZ fails, two po
 
 ### Customer-Facing, Revenue-Generating Workloads
 
-The clearest case. If your database going down for 35 seconds costs you money — dropped transactions, abandoned checkouts, SLA breaches, support escalations — Multi-AZ's automatic failover directly reduces that exposure.
+The clearest case. If your database going down for a minute or two costs you money — dropped transactions, abandoned checkouts, SLA breaches, support escalations — Multi-AZ's automatic failover directly reduces that exposure.
 
 ```text
 E-commerce platform metrics:
@@ -306,7 +312,7 @@ Decision: Multi-AZ is obviously justified.
 
 If you have signed SLAs with customers that commit to 99.9% or higher uptime, the business consequence of breaching that SLA — financial penalties, customer churn, reputational damage — needs to be factored against the Multi-AZ premium. In most cases where an SLA exists at this level, the premium is small relative to the penalty exposure.
 
-Note that AWS's own service SLA for RDS Multi-AZ requires a Multi-AZ deployment for the SLA credits to apply. If you are running Single-AZ and claim credits for an availability event, AWS will not issue them.
+Note that the RDS service SLA is written around Multi-AZ deployments (99.95% monthly uptime). Read the current SLA terms before assuming a Single-AZ instance qualifies for service credits. Aurora publishes separate Single-AZ and Multi-AZ commitments.
 
 ### Regulated Industries with Explicit Requirements
 

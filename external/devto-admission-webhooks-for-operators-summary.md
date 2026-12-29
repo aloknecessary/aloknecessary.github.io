@@ -1,6 +1,6 @@
 ---
 title: "Admission Webhooks: Validating, Mutating, and the Failure Policy That Can Take Your Cluster Down"
-published: false
+published: true
 description: Every admission webhook is a synchronous dependency in the API server's write path — here is how to build, scope, and deploy one without wedging your cluster.
 tags: kubernetes, devops, kubebuilder, cloudnative
 canonical_url: https://aloknecessary.in/blogs/admission-webhooks-for-operators/

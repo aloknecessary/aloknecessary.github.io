@@ -1,7 +1,7 @@
 ---
 title: "Self-Hosted Runners on Kubernetes: Architecture, Security, and Cost Analysis"
 date: 2026-02-26
-last_modified_at: 2026-10-14T14:19:37+05:30
+last_modified_at: 2026-12-28T14:40:00+05:30
 author: Alok Ranjan Daftuar
 description: "Deep dive into self-hosted GitHub Actions runners on Kubernetes — isolation models, blast radius, security hardening, and cost vs managed runners."
 excerpt: "Running GitHub Actions self-hosted runners on Kubernetes at scale requires careful architectural decisions around isolation, security, and cost. This deep dive covers Actions Runner Controller (ARC) deployment patterns, namespace vs node-level isolation models, blast radius analysis, security hardening strategies, and realistic cost comparisons against GitHub-managed runners. Learn when self-hosted makes sense and how to implement it safely."
@@ -13,6 +13,14 @@ tags: [kubernetes, github-actions, devops, ci-cd, security, arc, container-secur
 subcategory: ci-cd-runners
 series: "DevOps & Platform Engineering"
 series_order: 3
+update_note: |
+  **Dec 2026**
+
+  - Cost analysis redone with GitHub's January 2026 hosted-runner prices, and the postponed self-hosted platform charge noted.
+  - Autoscaling: removed the KEDA example, since ARC scale sets scale themselves with `minRunners` and `maxRunners`.
+  - Karpenter example moved to the `NodePool` API (`karpenter.sh/v1`).
+  - Metrics section now lists ARC's real `gha_*` metrics and how to enable them.
+  - Kaniko flagged as archived. DinD image bumped to `docker:29-dind`, Flux `HelmRelease` to `v2`, and EKS Pod Identity added next to IRSA.
 ---
 
 ## Introduction
@@ -43,7 +51,7 @@ This post is a technical deep-dive into running self-hosted GitHub Actions runne
 Before ARC, self-hosted runners were typically long-lived VMs or bare-metal machines — stateful, hard to scale, and expensive to maintain. Kubernetes changes the equation:
 
 - **Ephemeral pods** replace persistent VMs; each job gets a fresh environment.
-- **HPA / KEDA** autoscale runner replicas based on queue depth.
+- **ARC's listener** scales ephemeral runner pods up and down from the number of jobs GitHub has queued for the scale set.
 - **Node pools** let you isolate workloads by resource class (CPU-heavy builds, GPU inference tests, etc.).
 - **Namespacing and RBAC** give you a native isolation boundary you control.
 
@@ -140,7 +148,7 @@ All runners run in the same namespace on the same node pool. Fast to set up, che
 
 ```yaml
 # Single scale set, no node affinity
-apiVersion: helm.toolkit.fluxcd.io/v2beta1
+apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: arc-runner-shared
@@ -320,7 +328,7 @@ spec:
           protocol: UDP
 ```
 
-For AWS EKS, use pod-level IAM roles (IRSA) scoped to the minimum required permissions instead of relying on node-level instance profiles.
+For AWS EKS, use pod-level IAM roles (IRSA or EKS Pod Identity) scoped to the minimum required permissions instead of relying on node-level instance profiles.
 
 ---
 
@@ -368,7 +376,7 @@ Running Docker inside a runner pod is a common requirement and a common source o
 ```yaml
 # dind sidecar, not recommended for high-security environments
 - name: dind
-  image: docker:24-dind
+  image: docker:29-dind
   securityContext:
     privileged: true  # ← still required for standard DinD
   env:
@@ -401,15 +409,9 @@ RUN echo "runner:100000:65536" >> /etc/subuid && \
 USER runner
 ```
 
-**Option C: Kaniko for image builds in CI**
+**Option C: Kaniko (no longer a safe default)**
 
-```yaml
-# In your workflow, use Kaniko as a build step — no Docker daemon needed
-- name: Build Image
-  uses: docker://gcr.io/kaniko-project/executor:latest
-  with:
-    args: --dockerfile=Dockerfile --context=. --destination=your-registry/app:{% raw %}${{ github.sha }}{% endraw %}
-```
+Kaniko builds images without a Docker daemon, which made it a popular choice for runner pods. Google archived the project in June 2025, so the original repository receives no further fixes. Chainguard and the community maintain forks, but Chainguard's fork is source-only (prebuilt images are part of its commercial catalog). For new setups, prefer rootless BuildKit or Buildah (Option B), and plan a migration if you still run Kaniko.
 
 ### Secret Management — Don't Use Env Vars
 
@@ -418,7 +420,7 @@ Never inject secrets as environment variables into runner pods if they can be st
 ```yaml
 # workflow: use OIDC + AWS Secrets Manager instead of env var secrets
 - name: Configure AWS Credentials via OIDC
-  uses: aws-actions/configure-aws-credentials@v4
+  uses: aws-actions/configure-aws-credentials@v6
   with:
     role-to-assume: arn:aws:iam::123456789012:role/GitHubActionsRole
     aws-region: us-east-1
@@ -451,19 +453,25 @@ Configure the OIDC trust policy on the IAM role to scope it to your specific rep
 
 This is where teams often have inflated expectations. Self-hosted is *not always cheaper*. Let's be precise.
 
-### Managed Runner Pricing (GitHub-hosted, as of early 2025)
+### Managed Runner Pricing (GitHub-hosted Linux x64, as of December 2026)
+
+GitHub cut hosted-runner prices by up to 39% on January 1, 2026. Current per-minute rates for Linux x64:
 
 | Runner Type | Price per Minute |
 | --- | --- |
-| ubuntu-latest (2-core) | $0.008 |
-| ubuntu-latest (4-core) | $0.016 |
-| ubuntu-latest (16-core) | $0.064 |
-| ubuntu-latest (64-core) | $0.256 |
+| Linux 2-core (standard) | $0.006 |
+| Linux 4-core (larger runner) | $0.012 |
+| Linux 16-core (larger runner) | $0.042 |
+| Linux 64-core (larger runner) | $0.162 |
+
+Larger runners are available only on the GitHub Team and Enterprise Cloud plans. Check [GitHub's runner pricing page](https://docs.github.com/en/billing/reference/actions-runner-pricing) for ARM and GPU rates.
+
+GitHub announced a $0.002 per minute platform charge for self-hosted runner usage, to start on March 1, 2026. It was postponed before taking effect, and GitHub's billing documentation still lists self-hosted runner minutes as free. Watch for it to return, since it would add roughly $0.002 per minute to the self-hosted side of this comparison.
 
 For a team running 500 CI minutes/day on 4-core runners:
 
 ```text
-500 min/day × $0.016/min × 22 workdays/month = $176/month
+500 min/day × $0.012/min × 22 workdays/month = $132/month
 ```
 
 ### Self-Hosted on Kubernetes (EKS example)
@@ -482,20 +490,20 @@ Add:
 Total self-hosted: $863–$1,163/month
 ```
 
-At that workload level, managed runners at $176/month are dramatically cheaper.
+At that workload level, managed runners at $132/month are dramatically cheaper.
 
 ### When Self-Hosted Wins
 
 Self-hosted becomes cost-effective when:
 
-**1. Volume is high.** GitHub charges per minute. Your infrastructure cost is largely fixed (you pay for nodes whether idle or not). The crossover typically happens around 5,000–10,000 CI minutes/month depending on runner size.
+**1. Volume is high.** GitHub charges per minute. Your infrastructure cost is largely fixed (you pay for nodes whether idle or not). The crossover depends on runner size. It arrives sooner when your jobs would otherwise run on larger, pricier hosted runners, and later for 4-core jobs:
 
 ```text
 Break-even (4-core equivalent):
 Fixed cost: ~$860/month
-Managed cost per minute: $0.016
+Managed cost per minute: $0.012
 
-Break-even = $860 / $0.016 = 53,750 minutes/month (~1,790 min/day)
+Break-even = $860 / $0.012 = ~71,700 minutes/month (~2,400 min/day)
 ```
 
 **2. You need hardware you can't get from managed runners.** GPU nodes for ML testing, ARM64 for multi-arch builds, high-memory nodes (>64GB) for monorepo builds, or specific CPU architectures.
@@ -510,7 +518,7 @@ Break-even = $860 / $0.016 = 53,750 minutes/month (~1,790 min/day)
 
 # Persistent cache via actions/cache with local backend
 - name: Cache Go Modules
-  uses: actions/cache@v4
+  uses: actions/cache@v6
   with:
     path: /home/runner/.cache/go
     key: {% raw %}${{ runner.os }}{% endraw %}-go-{% raw %}${{ hashFiles('**/go.sum') }}{% endraw %}
@@ -520,53 +528,42 @@ Break-even = $860 / $0.016 = 53,750 minutes/month (~1,790 min/day)
 **5. Reserved/Spot instances.** Self-hosted on Spot (AWS) or Spot VMs (Azure) with proper interruption handling can reduce node costs 60–70%:
 
 ```yaml
-# Karpenter provisioner for spot-first runner nodes
-apiVersion: karpenter.sh/v1alpha5
-kind: Provisioner
+# Karpenter NodePool for spot-first runner nodes (karpenter.sh/v1)
+apiVersion: karpenter.sh/v1
+kind: NodePool
 metadata:
   name: ci-runners
 spec:
-  requirements:
-    - key: karpenter.sh/capacity-type
-      operator: In
-      values: ["spot", "on-demand"]
-    - key: node.kubernetes.io/instance-type
-      operator: In
-      values: ["m6i.xlarge", "m6a.xlarge", "m5.xlarge"]
+  template:
+    spec:
+      nodeClassRef:
+        group: karpenter.k8s.aws
+        kind: EC2NodeClass
+        name: default
+      requirements:
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["spot", "on-demand"]
+        - key: node.kubernetes.io/instance-type
+          operator: In
+          values: ["m6i.xlarge", "m6a.xlarge", "m5.xlarge"]
+      taints:
+        - key: ci-only
+          value: "true"
+          effect: NoSchedule
   limits:
-    resources:
-      cpu: 100
-  taints:
-    - key: ci-only
-      value: "true"
-      effect: NoSchedule
+    cpu: 100
 ```
 
-Pair this with KEDA to scale runner replicas based on GitHub Actions queue depth:
+Karpenter provisions the nodes. ARC scales the runner pods themselves, and you control its range with `minRunners` and `maxRunners` on the scale set. There is no separate autoscaler to wire in. The ARC listener holds a long-poll connection to GitHub and sets the desired runner count from the jobs assigned to the scale set:
 
 ```yaml
-apiVersion: keda.sh/v1alpha1
-kind: ScaledObject
-metadata:
-  name: arc-runner-scaledobject
-  namespace: arc-runners
-spec:
-  scaleTargetRef:
-    apiVersion: actions.github.com/v1alpha1
-    kind: AutoscalingRunnerSet
-    name: arc-runner-set
-  minReplicaCount: 0
-  maxReplicaCount: 50
-  triggers:
-    - type: github-runner
-      metadata:
-        githubApiURL: "https://api.github.com"
-        owner: "your-org"
-        runnerScope: "org"
-        targetWorkflowQueueLength: "1"
-      authenticationRef:
-        name: keda-github-auth
+# gha-runner-scale-set values.yaml
+minRunners: 0     # scale to zero when the queue is empty
+maxRunners: 50
 ```
+
+KEDA's `github-runner` scaler is a different mechanism, aimed at runners you manage yourself outside ARC's scale-set model. ARC scale sets do not need it.
 
 ---
 
@@ -588,31 +585,24 @@ Don't let the engineering appeal of a custom platform override the economics and
 
 ## Observability for Self-Hosted Runners
 
-If you go self-hosted, you own the observability too. At minimum:
+If you go self-hosted, you own the observability too. ARC emits Prometheus metrics from the controller-manager and listener pods (available since `gha-runner-scale-set` 0.5.0), but only when you enable them in the controller chart's `values.yaml`:
 
 ```yaml
-# Scrape runner pod metrics via Prometheus
-apiVersion: monitoring.coreos.com/v1
-kind: PodMonitor
-metadata:
-  name: arc-runner-monitor
-  namespace: arc-runners
-spec:
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: gha-runner-scale-set
-  podMetricsEndpoints:
-    - port: metrics
-      interval: 30s
+# gha-runner-scale-set-controller values.yaml
+metrics:
+  controllerManagerAddr: ":8080"
+  listenerAddr: ":8080"
+  listenerEndpoint: "/metrics"
 ```
 
-Key metrics to track:
+Point your Prometheus scrape configuration (or a `PodMonitor`) at those pods and port. Key metrics to track:
 
-- `arc_runner_queue_depth` — jobs waiting for a runner (signals scaling lag)
-- `arc_runner_pod_startup_seconds` — time from job queued to runner ready (image pull latency dominates here)
-- `arc_runner_job_duration_seconds` — per-workflow job duration trends
+- `gha_assigned_jobs` and `gha_running_jobs` — jobs assigned to the scale set and jobs running or queued to run (a gap against `gha_busy_runners` signals scaling lag)
+- `gha_desired_runners`, `gha_registered_runners`, `gha_idle_runners` — whether the scale set is converging on the target
+- `gha_job_startup_duration_seconds` — time from job assignment to the job starting on a runner (image pull latency dominates here)
+- `gha_job_execution_duration_seconds` — per-job execution time trends
+- `gha_controller_failed_ephemeral_runners` — runners stuck in a failed state
 - Pod OOMKilled events — signals misconfigured resource limits
-
 Log aggregation from runner pods to your central log backend (Loki, CloudWatch, etc.) should capture:
 
 - Job start/end with run ID and workflow name
