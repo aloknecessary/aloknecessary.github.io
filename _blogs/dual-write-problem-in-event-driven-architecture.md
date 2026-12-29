@@ -1,7 +1,7 @@
 ---
 title: "Event-Driven Architecture: The Dual Write Problem and How to Solve It"
 date: 2026-05-29
-last_modified_at: 2026-05-29
+last_modified_at: 2026-12-29T10:00:00+05:30
 author: Alok Ranjan Daftuar
 description: "A deep dive into the dual write problem in event-driven microservices — why writing to a database and publishing an event without atomicity fails silently, and how to fix it with the Outbox Pattern, Change Data Capture, and Event Sourcing."
 excerpt: "Writing to a database and publishing an event in the same operation without a transaction boundary is one of the most common correctness bugs in microservices. This post covers why it happens, the three solutions (Outbox Pattern, CDC with Debezium, Event Sourcing), and the operational concerns that determine which to choose."
@@ -13,6 +13,11 @@ tags: [event-driven, microservices, outbox-pattern, change-data-capture, distrib
 subcategory: reliability
 series: "Distributed Systems"
 series_order: 6
+update_note: |
+  **Dec 2026**
+
+  - Debezium connector example updated: removed database.server.name, switched to delete.tombstone.handling.mode.
+  - Added the Debezium outbox event router and the SQS FIFO deduplication window.
 ---
 
 > Writing to a database and publishing an event in the same operation without a transaction boundary is one of the most common correctness bugs in microservices. Here is why it happens, why it is hard to see, and how to fix it permanently.
@@ -182,7 +187,7 @@ public class OutboxRelayService : BackgroundService
 
 ### Delivery Guarantee: At-Least-Once
 
-The Outbox Pattern guarantees **at-least-once delivery** — the relay may publish an event, crash before marking it published, and publish it again on restart. Your consumers must be idempotent. Use the `outbox.Id` as the event's idempotency key and deduplicate on the consumer side using a processed events table or an idempotency-aware message broker feature (Kafka's exactly-once semantics, SQS deduplication IDs).
+The Outbox Pattern guarantees **at-least-once delivery** — the relay may publish an event, crash before marking it published, and publish it again on restart. Your consumers must be idempotent. Use the `outbox.Id` as the event's idempotency key and deduplicate on the consumer side using a processed events table or an idempotency-aware message broker feature (Kafka's exactly-once semantics, or SQS FIFO deduplication IDs, which only cover a 5-minute window).
 
 ---
 
@@ -220,7 +225,6 @@ Kafka Topic: postgres.public.orders
     "database.user": "debezium",
     "database.password": "${secret:db-password}",
     "database.dbname": "orders_db",
-    "database.server.name": "orders",
     "table.include.list": "public.orders",
     "plugin.name": "pgoutput",
     "slot.name": "debezium_orders",
@@ -228,12 +232,15 @@ Kafka Topic: postgres.public.orders
     "topic.prefix": "cdc",
     "transforms": "unwrap",
     "transforms.unwrap.type": "io.debezium.transforms.ExtractNewRecordState",
-    "transforms.unwrap.drop.tombstones": "false",
-    "transforms.unwrap.delete.handling.mode": "rewrite",
+    "transforms.unwrap.delete.tombstone.handling.mode": "rewrite-with-tombstone",
     "heartbeat.interval.ms": "10000"
   }
 }
 ```
+
+Two configuration notes. Debezium 2.0 replaced `database.server.name` with `topic.prefix`, so only `topic.prefix` is set above. In the flattening transform, `delete.tombstone.handling.mode` replaces the older `drop.tombstones` and `delete.handling.mode` options. `rewrite-with-tombstone` keeps the rewritten delete record and the Kafka tombstone.
+
+Debezium also ships an outbox event router transform (`io.debezium.transforms.outbox.EventRouter`). It combines the two approaches: the application writes to an outbox table in the same transaction, and Debezium tails the table and routes each row to a topic, so there is no polling relay to run.
 
 ### CDC Strengths and Trade-offs
 

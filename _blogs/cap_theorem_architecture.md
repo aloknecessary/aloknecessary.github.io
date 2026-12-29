@@ -1,7 +1,7 @@
 ---
 title: "The CAP Theorem in Practice: Making the Right Trade-offs at Scale"
 date: 2026-03-24
-last_modified_at: 2026-03-24
+last_modified_at: 2026-12-29T10:00:00+05:30
 author: Alok Ranjan Daftuar
 description: "A practical guide to the CAP theorem for architects — CP vs AP trade-offs, PACELC model, saga and CQRS patterns shaped by CAP, tunable consistency, and a decision framework for real-world distributed systems."
 excerpt: "Every distributed system you build is already taking a side in the CAP trade-off. This post covers CP vs AP in practice, the PACELC model that actually matches production, architectural patterns shaped by CAP including sagas and CQRS, and a decision framework for making the trade-off deliberately."
@@ -15,7 +15,10 @@ series: "Distributed Systems"
 series_order: 1
 redirect_from:
   - /blogs/the-cap-theorem-in-practice-making-the-right-trade-offs-at-scale/
+update_note: |
+  **Dec 2026**
 
+  - Added a note on managed multi-Region strong consistency (DynamoDB global tables MRSC, Aurora DSQL).
 ---
 
 ## The Problem No One Talks About Until Production Burns
@@ -146,6 +149,12 @@ This lets you assign consistency guarantees per use case:
 Cassandra does not force a binary choice. With `CONSISTENCY QUORUM` on both reads and writes in an RF=3 cluster, you achieve strong consistency (CP behavior) at the cost of higher latency and reduced availability tolerance. With `CONSISTENCY ONE` you maximize availability (AP behavior).
 
 The architectural insight: tune consistency per operation, not per cluster. Your user profile reads can tolerate eventual consistency. Your payment status reads cannot.
+
+---
+
+### Strong Consistency Across Regions Is Now a Managed Option
+
+The old rule of thumb was that going multi-Region meant accepting eventual consistency. That is less true than it was. DynamoDB global tables offer multi-Region strong consistency (MRSC, generally available since mid-2025), and Aurora DSQL provides strongly consistent active-active across Regions. Both still obey CAP. During a partition, the side without quorum stops accepting writes, and you pay cross-Region commit latency on every write, which is the PACELC trade in action. They make the CP end of the spectrum cheaper to adopt, not free.
 
 ---
 
