@@ -236,7 +236,7 @@ test("spans stay inside the declared vocabulary", async () => {
 });
 ```
 
-On SDK 2.x the imports come from `@opentelemetry/sdk-trace-base`, the provider is `BasicTracerProvider`, and `SimpleSpanProcessor` takes the exporter positionally. I couldn't confirm which package exports `InMemorySpanExporter` in 3.x, so let the compiler check that import.
+On SDK 2.x the imports come from `@opentelemetry/sdk-trace-base`, the provider is `BasicTracerProvider`, and `SimpleSpanProcessor` takes the exporter positionally. On 3.x, `TracerProvider`, `SimpleSpanProcessor`, and `InMemorySpanExporter` all come from `@opentelemetry/sdk-trace`, as the MCP TypeScript SDK's own OpenTelemetry docs show.
 
 When a library upgrade starts producing a renamed attribute, this test fails in CI and points at the one file to change, instead of a dashboard going quietly blank in production.
 
