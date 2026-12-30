@@ -1,7 +1,7 @@
 ---
 title: "Saga Orchestration vs. Choreography: Making the Right Trade-off in Event-Driven Systems"
 date: 2026-03-16
-last_modified_at: 2026-03-16
+last_modified_at: 2026-12-29T10:00:00+05:30
 author: Alok Ranjan Daftuar
 description: "A production-grounded comparison of saga orchestration and choreography — how they work, where each breaks down, failure modes, and how to choose the right approach for your distributed system."
 excerpt: "The saga pattern looks straightforward in diagrams and becomes genuinely complex in production. This post compares orchestration and choreography — central control vs. decentralized reactions — covering failure modes, compensation correctness, and the baseline requirements most teams underestimate."
@@ -13,6 +13,10 @@ tags: [distributed-systems, saga, event-driven, microservices, reliability, arch
 subcategory: reliability
 series: "Distributed Systems"
 series_order: 2
+update_note: |
+  **Dec 2026**
+
+  - Added AWS Lambda durable functions and the Azure Durable Task Scheduler to the list of workflow engines.
 ---
 
 ## Introduction
@@ -60,7 +64,7 @@ In the orchestration model, a dedicated component — the orchestrator — is re
 
 The orchestrator is typically implemented as a stateful workflow. Each saga instance has a record in a persistent store tracking its current step, the outcomes of completed steps, and any data it needs to pass forward. On each transition — a response received, a timeout fired, a failure acknowledged — the orchestrator updates its state and issues the next command.
 
-Modern implementations use workflow engines (Temporal, Azure Durable Functions, AWS Step Functions) that handle the durability and replay mechanics transparently. You express the saga as code — sequential, conditional, parallel — and the engine ensures that even if the process crashes mid-execution, it resumes from exactly where it left off.
+Modern implementations use workflow engines (Temporal, Azure Durable Functions and the Durable Task Scheduler, AWS Step Functions, and AWS Lambda durable functions, generally available since December 2025) that handle the durability and replay mechanics transparently. You express the saga as code — sequential, conditional, parallel — and the engine ensures that even if the process crashes mid-execution, it resumes from exactly where it left off.
 
 In systems without a dedicated workflow engine, orchestrators are often implemented as state machines persisted in a relational database, driven by a polling loop or event consumer. This is more work to build correctly but gives you full control over the execution model.
 

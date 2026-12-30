@@ -1,7 +1,7 @@
 ---
 title: "Idempotency in Distributed Systems: Design Patterns Beyond 'Retry Safely'"
 date: 2026-03-11
-last_modified_at: 2026-03-11
+last_modified_at: 2026-12-29T10:00:00+05:30
 author: Alok Ranjan Daftuar
 description: "Deep dive into idempotency patterns for distributed systems — beyond basic retry safety. Covers idempotency keys, deduplication stores, two-phase reservation, failure scenarios, and production-grade implementation strategies."
 excerpt: "Idempotency is more than 'retry safely' — it's a system-wide property requiring deliberate design. This deep dive covers idempotency key semantics, deduplication store architecture, two-phase reservation patterns, API gateway vs application-layer handling, and the failure scenarios most teams miss until production breaks."
@@ -13,6 +13,12 @@ tags: [distributed-systems, api-design, idempotency, reliability, microservices,
 subcategory: reliability
 series: "Distributed Systems"
 series_order: 3
+update_note: |
+  **Dec 2026**
+
+  - Stripe key retention corrected to at least 24 hours.
+  - Noted the IETF Idempotency-Key draft.
+  - Clarified SQS message ID behaviour on redelivery versus producer retries, and the FIFO 5-minute deduplication window.
 ---
 
 ## Introduction
@@ -53,7 +59,7 @@ This distinction matters because teams often conflate idempotency with deduplica
 
 A `PUT /users/{id}` that sets a user's email to a specific value is naturally idempotent — calling it ten times leaves the user in the same state. A `POST /orders` that creates a new order is not naturally idempotent — calling it ten times creates ten orders. To make the latter safe to retry, you need deduplication, and deduplication requires a mechanism to identify what constitutes a "duplicate."
 
-That mechanism is the idempotency key.
+That mechanism is the idempotency key. The `Idempotency-Key` request header is also being standardised by the IETF HTTP API working group. As of late 2026 it is still an Internet-Draft (draft-ietf-httpapi-idempotency-key-header, revision 09) and not an RFC, but it is a sensible name to use for the header in new APIs.
 
 ---
 
@@ -67,7 +73,7 @@ An idempotency key is a client-supplied or system-generated identifier that scop
 
 **Client ownership:** The responsibility for generating idempotency keys almost always belongs to the client. The client knows the intent — it's retrying because it didn't receive a response, not because it wants a new operation. Stripe's API is the canonical example here: clients generate a UUID per "payment attempt intent" and include it in the `Idempotency-Key` header. The server promises: give me the same key, get the same response.
 
-**Time-bounded validity:** Keys should not live forever. A reasonable TTL depends on your retry window — if your maximum retry interval is 24 hours, your key store should hold keys for at least that long, typically with some buffer. Stripe holds keys for 24 hours. For most internal service-to-service calls, 1–7 days is sensible depending on the operational context.
+**Time-bounded validity:** Keys should not live forever. A reasonable TTL depends on your retry window — if your maximum retry interval is 24 hours, your key store should hold keys for at least that long, typically with some buffer. Stripe keeps keys for at least 24 hours and may remove them after that. For most internal service-to-service calls, 1–7 days is sensible depending on the operational context.
 
 **Granularity:** One key per logical operation, not per HTTP request. If a workflow involves three API calls to complete a single business transaction, you may need idempotency keys at multiple levels — one for each step, and potentially one for the overall saga. Treating each HTTP call as the unit of idempotency leads to correct-but-partial states when retries happen mid-workflow.
 
@@ -188,7 +194,7 @@ The solution is not a single idempotency key over the whole saga, but idempotenc
 
 Teams often implement idempotency at the API layer and then forget about it entirely when the same operations are triggered via message queues. An SQS queue delivers a message at least once. If your consumer creates an order on each message and the message is delivered twice, idempotency at the API layer offers no protection — the consumer is calling your internal service methods directly.
 
-Every message consumer that performs a state-mutating operation needs its own idempotency mechanism, keyed on a message identifier that survives redelivery. SQS message IDs are not appropriate here — they change on redelivery in some configurations. Embed a business-level correlation ID in the message payload, and use that as your deduplication key in the consumer.
+Every message consumer that performs a state-mutating operation needs its own idempotency mechanism, keyed on a message identifier that survives redelivery. The SQS `MessageId` stays the same when the same message is redelivered (only the receipt handle changes), but it is assigned when the message is sent. A producer that retries a send, or a flow that republishes a message, creates a new `MessageId` for the same business event. SQS FIFO queues add a `MessageDeduplicationId`, but it only suppresses duplicates for a 5-minute window. Embed a business-level correlation ID in the message payload, and use that as your deduplication key in the consumer.
 
 ### 6. TTL Expiry During Active Retry Windows
 

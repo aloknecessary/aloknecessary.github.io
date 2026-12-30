@@ -1,7 +1,7 @@
 ---
 title: "Designing for Partial Failure: Why 'Everything is Highly Available' Is a Myth"
 date: 2026-04-17
-last_modified_at: 2026-09-28T10:36:31+05:30
+last_modified_at: 2026-12-29T10:00:00+05:30
 author: Alok Ranjan Daftuar
 description: "A production-grounded guide to designing distributed systems that degrade gracefully — cascading failure anatomy, circuit breakers, bulkheads, timeout hierarchies, fallback strategies, and the observability needed to detect partial failure before users do."
 excerpt: "High availability is not a property you buy — it is a discipline you build. This post covers how partial failures propagate into full outages, the concrete patterns that prevent cascading collapse (circuit breakers, bulkheads, timeout hierarchies, fallbacks), and the observability signals that make degraded states visible before they become incidents."
@@ -13,6 +13,11 @@ tags: [distributed-systems, resilience, graceful-degradation, cap-theorem, syste
 subcategory: reliability
 series: "Distributed Systems"
 series_order: 4
+update_note: |
+  **Dec 2026**
+
+  - Corrected the December 2021 AWS outage description (internal network congestion after an automated scaling activity, not a single-AZ network issue) and added the October 2025 DynamoDB DNS outage.
+  - .NET examples moved from the legacy Polly `Policy` API to Polly v8 `ResiliencePipeline` and `AddStandardResilienceHandler`.
 ---
 
 > Your system will fail. The question is whether it fails completely or gracefully — and that answer is decided at design time, not incident time.
@@ -98,11 +103,13 @@ This is the classic **thread pool exhaustion cascade**, and it happens in virtua
 
 ### Real-World Cascades Worth Studying
 
-**AWS us-east-1 (December 2021):** A networking issue in a single availability zone triggered cascading failures across services that operators believed were fully multi-AZ. The root cause was implicit AZ-level dependencies that had not been audited — services that called other services that had affinity to the affected AZ. The failure propagated through call chains that were never mapped as a dependency graph. The blast radius was five to ten times larger than the underlying network scope because **dependency boundaries were assumed, not enforced.**
+**AWS us-east-1 (December 2021):** An automated activity to scale capacity of one AWS service in the main AWS network triggered unexpected behaviour from a large number of clients on AWS's internal network. That network hosts monitoring, internal DNS, authorization and parts of the EC2 control plane, and the devices that connect it to the main network became congested. Retries made the congestion worse, and the monitoring and operational tooling needed to diagnose the problem were themselves impaired. Dozens of services in the Region degraded for hours, including services customers believed were multi-AZ, because the shared dependency was regional, not zonal. **Dependency boundaries were assumed, not enforced.**
+
+**AWS us-east-1 (October 2025):** A race condition in the automation that manages DNS records for DynamoDB left the regional DynamoDB endpoint with an empty DNS record. DynamoDB itself recovered in a few hours, but services that depend on it, including parts of the EC2 control plane, Network Load Balancer and Lambda, kept failing, and the full event lasted about 14.5 hours. A short failure in one foundational dependency became a long outage through the services built on top of it.
 
 **Facebook (October 2021):** A BGP configuration change withdrew Facebook's own IP prefixes from global routing tables. DNS resolution for all Facebook properties failed globally. The six-hour duration was not caused by the BGP issue alone — it was caused by the cascade into the recovery toolchain. The internal tools used to diagnose and remediate infrastructure issues relied on the same DNS infrastructure that had just gone dark. Engineers physically could not connect to the systems they needed to fix. **The failure of the recovery path was itself a cascading failure** — one that could have been broken with out-of-band access and independent tooling infrastructure.
 
-**The common thread across both:** the blast radius exceeded the initial failure scope because dependencies were not bounded, not mapped, and not independently resilient. One failure had implicit permission to take down everything connected to it.
+**The common thread across all three:** the blast radius exceeded the initial failure scope because dependencies were not bounded, not mapped, and not independently resilient. One failure had implicit permission to take down everything connected to it.
 
 ### Cascade Enablers to Eliminate
 
@@ -129,24 +136,43 @@ The circuit breaker prevents a slow or failing dependency from exhausting your r
 - **Open** — dependency is failing; calls short-circuit to fallback immediately
 - **Half-Open** — after a cooldown, a probe request tests if the dependency has recovered
 
-**Implementation — .NET with Polly:**
+**Implementation — .NET with Polly v8:**
 
 ```csharp
-var circuitBreaker = Policy
-    .Handle<HttpRequestException>()
-    .OrResult<HttpResponseMessage>(r => !r.IsSuccessStatusCode)
-    .CircuitBreakerAsync(
-        handledEventsAllowedBeforeBreaking: 5,
-        durationOfBreak: TimeSpan.FromSeconds(30),
-        onBreak: (result, breakDuration) =>
-            logger.LogWarning("Circuit opened for {Duration}s", breakDuration.TotalSeconds),
-        onReset: () => logger.LogInformation("Circuit reset — dependency recovered"),
-        onHalfOpen: () => logger.LogInformation("Circuit half-open — probing dependency")
-    );
+var circuitBreaker = new ResiliencePipelineBuilder<HttpResponseMessage>()
+    .AddCircuitBreaker(new CircuitBreakerStrategyOptions<HttpResponseMessage>
+    {
+        ShouldHandle = new PredicateBuilder<HttpResponseMessage>()
+            .Handle<HttpRequestException>()
+            .HandleResult(r => !r.IsSuccessStatusCode),
+        FailureRatio = 0.5,
+        MinimumThroughput = 10,
+        SamplingDuration = TimeSpan.FromSeconds(30),
+        BreakDuration = TimeSpan.FromSeconds(30),
+        OnOpened = args =>
+        {
+            logger.LogWarning("Circuit opened for {Duration}s", args.BreakDuration.TotalSeconds);
+            return default;
+        },
+        OnClosed = args =>
+        {
+            logger.LogInformation("Circuit reset — dependency recovered");
+            return default;
+        },
+        OnHalfOpened = args =>
+        {
+            logger.LogInformation("Circuit half-open — probing dependency");
+            return default;
+        }
+    })
+    .Build();
 
-var response = await circuitBreaker.ExecuteAsync(() =>
-    httpClient.GetAsync("/api/payment/status"));
+var response = await circuitBreaker.ExecuteAsync(
+    async ct => await httpClient.GetAsync("/api/payment/status", ct),
+    cancellationToken);
 ```
+
+Polly v8 replaced the older `Policy` API (`Policy.Handle<...>().CircuitBreakerAsync(...)`) with `ResiliencePipeline`. For `HttpClient` calls on .NET 8 and later, `Microsoft.Extensions.Http.Resilience` provides `AddStandardResilienceHandler()`, which adds a rate limiter, total timeout, retry, circuit breaker and per-attempt timeout in one call. It supersedes the older `Microsoft.Extensions.Http.Polly` package.
 
 **Implementation — Node.js with opossum:**
 
@@ -177,17 +203,17 @@ Bulkheads prevent one failing operation from consuming all shared resources. Nam
 **Thread pool bulkhead — isolate by downstream service:**
 
 ```csharp
-var paymentBulkhead = Policy.BulkheadAsync(
-    maxParallelization: 10,   // max concurrent calls to payment service
-    maxQueuingActions: 20,    // requests queued before rejection
-    onBulkheadRejectedAsync: context => {
-        logger.LogWarning("Payment bulkhead saturated — shedding load");
-        return Task.CompletedTask;
-    });
+// Polly v8: a concurrency limiter is the bulkhead strategy
+var paymentBulkhead = new ResiliencePipelineBuilder()
+    .AddConcurrencyLimiter(
+        permitLimit: 10,      // max concurrent calls to payment service
+        queueLimit: 20)       // requests queued before rejection
+    .Build();
+// Rejected calls throw RateLimiterRejectedException — catch it and shed load
 
-var inventoryBulkhead = Policy.BulkheadAsync(
-    maxParallelization: 20,
-    maxQueuingActions: 40);
+var inventoryBulkhead = new ResiliencePipelineBuilder()
+    .AddConcurrencyLimiter(permitLimit: 20, queueLimit: 40)
+    .Build();
 
 // Payment slowness cannot exhaust inventory's thread budget
 // Inventory degradation cannot impact payment processing
@@ -246,8 +272,7 @@ builder.Services.AddHttpClient("payment", client =>
     client.BaseAddress = new Uri("https://payment.internal");
     client.Timeout = TimeSpan.FromSeconds(5);
 })
-.AddPolicyHandler(GetRetryPolicy())
-.AddPolicyHandler(GetCircuitBreakerPolicy());
+.AddStandardResilienceHandler();   // retry + circuit breaker + timeouts (Microsoft.Extensions.Http.Resilience)
 
 builder.Services.AddHttpClient("inventory", client =>
 {

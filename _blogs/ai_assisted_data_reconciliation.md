@@ -1,7 +1,7 @@
 ---
 title: "AI-Assisted Data Reconciliation at Scale: Patterns for Distributed Systems"
 date: 2026-05-20
-last_modified_at: 2026-05-20
+last_modified_at: 2026-12-29T10:00:00+05:30
 author: Alok Ranjan Daftuar
 description: "A practical architecture guide to AI-assisted data reconciliation — embedding-based similarity for schema-agnostic matching, LLM classification for ambiguous cases, observation windows for eventual consistency, and the boundaries where AI should never make the call."
 excerpt: "Traditional reconciliation breaks at the seams of distributed ownership. This post covers where rule-based reconciliation fails, how embedding similarity and LLM classification fill the gap, the observation window pattern for eventual consistency, and the hard boundaries where AI should never be trusted to auto-resolve."
@@ -14,6 +14,12 @@ tags: [ai, distributed-systems, data-reconciliation, vector-search, llm, archite
 subcategory: reliability
 series: "Distributed Systems"
 series_order: 5
+update_note: |
+  **Dec 2026**
+
+  - Removed the hard-coded Claude model ID from the examples (it had been retired) and added guidance on pinning and recording model versions.
+  - Suggested structured output instead of parsing free text.
+  - Replaced the deprecated `datetime.utcnow()` with a timezone-aware call.
 ---
 
 > Traditional reconciliation breaks at the seams of distributed ownership. Here is how AI fills the gaps — and where it should never be trusted to.
@@ -235,7 +241,7 @@ SOURCE B ({source_b}):
 Classify the relationship between these records.
 """
     response = anthropic_client.messages.create(
-        model="claude-sonnet-4-20250514",
+        model=CLASSIFIER_MODEL,  # pin an explicit, dated model ID from your provider's model list
         max_tokens=1000,
         system=RECONCILIATION_SYSTEM_PROMPT,
         messages=[{"role": "user", "content": prompt}]
@@ -244,6 +250,8 @@ Classify the relationship between these records.
     import json
     return json.loads(response.content[0].text)
 ```
+
+Two notes on this snippet. Model IDs are retired on a schedule, so keep `CLASSIFIER_MODEL` in configuration, record it with every decision (see the logging section), and re-run your labeled calibration set whenever you change it. And parsing free-form text with `json.loads` is brittle: use your provider's structured-output (JSON schema) support so the response is guaranteed to match the schema, and validate the result before acting on it. Choosing the embedding model has the same re-calibration cost; the [Embedding Model Selection](/blogs/embedding-model-selection/) post covers that decision.
 
 ### Cost Management
 
@@ -260,15 +268,16 @@ The most dangerous false positives in AI-assisted reconciliation are timing arti
 Before any AI classification, apply a deterministic delay filter:
 
 ```python
-from datetime import datetime, timedelta
+from datetime import datetime, timezone
 
 def should_evaluate(mismatch_event: dict, observation_window_seconds: int = 30) -> bool:
     """
     Only evaluate mismatches that have persisted beyond the observation window.
     Transient eventual consistency gaps self-heal within this window.
+    Timestamps are stored as timezone-aware ISO 8601 strings (UTC).
     """
     detected_at = datetime.fromisoformat(mismatch_event["detected_at"])
-    age = (datetime.utcnow() - detected_at).total_seconds()
+    age = (datetime.now(timezone.utc) - detected_at).total_seconds()
     return age >= observation_window_seconds
 ```
 
@@ -313,7 +322,7 @@ logger.info({
   embedding_similarity: 0.87,
   llm_classification: 'stale_copy',
   llm_confidence: 'high',
-  llm_model: 'claude-sonnet-4-20250514',
+  llm_model: process.env.CLASSIFIER_MODEL,   // the exact pinned model ID used for this decision
   prompt_version: 'v2.1',
   action_taken: 'auto_resolve',
   resolved_at: new Date().toISOString(),
