@@ -81,3 +81,10 @@
   domain: "AI Engineering"
   status: active
   description: "Why APM misses agent failures, how to instrument a run with structured logs and budgets, and the queries that surface loops, wandering, truncation, and cost runaways — with no new tooling."
+
+- name: "Azure Network Architecture"
+  slug: azure-network-architecture
+  icon: "☁️"
+  domain: "Networking"
+  status: active
+  description: "VNet fundamentals, subnet design, system routes, outbound access patterns, peering, hybrid connectivity, and the networking decisions that underpin production Azure architectures."
