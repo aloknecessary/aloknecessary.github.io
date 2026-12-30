@@ -1,7 +1,7 @@
 ---
 title: "Poison Messages, DLQs and Safe Replay"
-date: 2026-12-11
-last_modified_at: 2026-12-11T12:35:11+05:30
+date: 2026-12-31
+last_modified_at: 2026-12-31T11:35:11+05:30
 author: Alok Ranjan Daftuar
 description: "A dead-letter queue is not a safety net — it is an operational queue that needs classification, alerting, and a replay procedure. Retry topologies, DLQ mechanics on SQS, Service Bus and Kafka, safe redrive and replay, and the numbered takeaways for the whole Event-Driven Systems series."
 excerpt: "The DLQ held eight thousand perfectly valid messages that someone had to redrive by hand that night. A dead-letter queue needs classification, alerting, and a safe replay procedure — not just a maxReceiveCount."
