@@ -1,7 +1,7 @@
 ---
 title: "Cloud Cost Architecture: Engineering FinOps Into the System, Not Onto It"
 date: 2026-07-13
-last_modified_at: 2026-07-13
+last_modified_at: 2026-12-30T14:28:00+05:30
 author: Alok Ranjan Daftuar
 description: "A systems-level approach to cloud cost governance — covering commitment tiers, cost allocation tagging, Kubernetes cost attribution, pipeline cost gates, and guardrails that block expensive changes before they deploy."
 excerpt: "Cost is an architectural concern, not a finance concern. This post covers the decisions that determine your cloud bill before it arrives."
@@ -13,6 +13,13 @@ tags: [cloud, cost-optimization, architecture, kubernetes, aws, azure, infrastru
 subcategory: architecture
 series: "Cloud Architecture"
 series_order: 4
+update_note: |
+  **Dec 2026**
+
+  - Infracost workflow rewritten: the original called a nonexistent comment action and diffed without a baseline.
+  - Azure Spot eviction notice corrected to 30 seconds. Kubecost free tier limits and ownership updated.
+  - Added `trafficDistribution: PreferClose`, Karpenter and EKS Auto Mode.
+  - The scale-down CronJob no longer uses the unmaintained `bitnami/kubectl` image.
 ---
 
 Cost is an architectural concern, not a finance concern. This post covers the decisions that determine your cloud bill before it arrives — commitment tiers as architecture decisions, cost allocation tagging as a governance pattern, guardrails that block rather than alert, Kubernetes cost attribution, and pipeline cost gates that catch expensive changes before they reach production.
@@ -70,7 +77,7 @@ The common mistake at the Crawl stage is investing in expensive third-party FinO
 
 On-demand pricing is the default and the most expensive option. The three commitment models — Reserved Instances/Savings Plans, Spot/Preemptible instances, and on-demand — form a cost-to-flexibility spectrum, and choosing where each workload sits on that spectrum is an architectural decision with a blast radius that extends well beyond the infrastructure team.
 
-The trade-off is simple at the surface: Reserved Instances (AWS) or Reserved VM Instances (Azure) provide discounts of 40–72% over on-demand in exchange for a one- to three-year commitment to a specific compute configuration. Savings Plans are more flexible — you commit to a spend level, not a specific instance type — and provide 20–66% savings. Spot Instances (AWS) / Azure Spot VMs offer discounts up to 90% in exchange for the provider's right to reclaim the instance with two minutes' warning.
+The trade-off is simple at the surface: Reserved Instances (AWS) or Reserved VM Instances (Azure) provide discounts of 40–72% over on-demand in exchange for a one- to three-year commitment to a specific compute configuration. Savings Plans are more flexible — you commit to a spend level, not a specific instance type — and provide 20–66% savings. Spot Instances (AWS) / Azure Spot VMs offer discounts up to 90% in exchange for the provider's right to reclaim the instance on short notice (two minutes on AWS, 30 seconds on Azure Spot VMs).
 
 What makes this an architectural decision rather than a procurement decision: the commitment model you choose constrains the operational assumptions your workload can make.
 
@@ -79,7 +86,7 @@ What makes this an architectural decision rather than a procurement decision: th
 | On-Demand | 0% | Unpredictable burst, new workloads not yet baselined | Bill scales linearly with worst-case usage |
 | Savings Plans (AWS) / Compute Reservations (Azure) | 20–66% | Steady-state baseline compute you are confident will run for 1–3 years | Unused commitment is wasted spend |
 | Reserved Instances | 40–72% | Specific, stable instance types you won't need to resize frequently | Commitment locks instance family; difficult to change |
-| Spot / Preemptible | Up to 90% | Stateless, fault-tolerant, interruption-safe workloads | Two-minute eviction notice; unsuitable for stateful or latency-sensitive |
+| Spot / Preemptible | Up to 90% | Stateless, fault-tolerant, interruption-safe workloads | Short eviction notice (2 minutes on AWS, 30 seconds on Azure); unsuitable for stateful or latency-sensitive |
 
 The sizing error that costs organisations the most: over-committing to Reserved Instances for workloads that are not as steady-state as assumed, then watching commitment utilisation drop as the workload scales down or changes instance type. The FinOps Foundation's benchmark is 70% or higher commitment utilisation rate as the target — below that, the unused reservation is pure waste that erodes the discount's value.
 
@@ -153,7 +160,7 @@ Kubernetes cost attribution requires a tool that understands pod scheduling, nam
 
 **OpenCost** (CNCF-backed, Apache 2.0 licence) is vendor-neutral and the right starting point for teams that want Kubernetes cost visibility without a platform commitment. It runs as a pod in the cluster, reads the Kubernetes API and cloud billing APIs, and produces per-pod and per-namespace cost breakdowns based on actual resource utilisation relative to node cost. The output maps directly to your team and service tags if those are applied consistently to Kubernetes namespaces and workload labels.
 
-**Kubecost** extends OpenCost with rightsizing recommendations, cluster efficiency scores, and budget alerts per namespace. The open-source tier covers the core attribution use case; the commercial tier adds multi-cluster aggregation and more detailed chargeback reporting.
+**Kubecost** (now owned by IBM) extends OpenCost with rightsizing recommendations, cluster efficiency scores, and budget alerts per namespace. Its free Foundations tier covers up to 250 cores with 15 days of metric retention; beyond that, or for multi-cluster aggregation and longer retention, you need a paid plan. OpenCost itself stays Apache 2.0 with no core cap.
 
 The attribution model for shared costs — cluster overhead, system pods, daemonsets — is where most Kubernetes cost attribution implementations introduce inaccuracy. The decision that needs to be explicit: do you allocate shared overhead proportionally to each workload's resource request share, or do you absorb it centrally as platform cost? Neither is wrong, but applying them inconsistently across time produces cost trends that are not comparable period-over-period.
 
@@ -196,43 +203,61 @@ on:
       - 'infra/**'
       - '**.tf'
 
+permissions:
+  contents: read
+  pull-requests: write    # needed to post the cost comment
+
 jobs:
   infracost:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
       - name: Setup Infracost
         uses: infracost/actions/setup@v3
         with:
           api-key: ${{ secrets.INFRACOST_API_KEY }}
 
-      - name: Generate cost diff
+      - name: Checkout base branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+
+      - name: Generate cost baseline
         run: |
-          infracost diff \
-            --path infra/ \
+          infracost breakdown --path infra/ \
             --format json \
-            --out-file infracost-diff.json
+            --out-file /tmp/infracost-base.json
+
+      - name: Checkout PR branch
+        uses: actions/checkout@v7
+
+      - name: Generate cost diff against the baseline
+        run: |
+          infracost diff --path infra/ \
+            --format json \
+            --compare-to /tmp/infracost-base.json \
+            --out-file /tmp/infracost-diff.json
 
       - name: Check cost threshold
         run: |
-          MONTHLY_DELTA=$(cat infracost-diff.json | jq '.diffTotalMonthlyCost | tonumber')
+          MONTHLY_DELTA=$(jq '.diffTotalMonthlyCost | tonumber' /tmp/infracost-diff.json)
           THRESHOLD=500
           if (( $(echo "$MONTHLY_DELTA > $THRESHOLD" | bc -l) )); then
-            echo "❌ Cost increase of \$$MONTHLY_DELTA/month exceeds \$$THRESHOLD threshold"
+            echo "Cost increase of \$$MONTHLY_DELTA/month exceeds \$$THRESHOLD threshold"
             exit 1
           fi
 
       - name: Post cost summary to PR
-        uses: infracost/actions/comment@v3
-        with:
-          path: infracost-diff.json
-          behavior: update
+        run: |
+          infracost comment github --path /tmp/infracost-diff.json \
+            --repo $GITHUB_REPOSITORY \
+            --github-token ${{ github.token }} \
+            --pull-request ${{ github.event.pull_request.number }} \
+            --behavior update
 ```
 
 {% endraw %}
 
-This workflow runs on every pull request touching Terraform files. It generates the cost diff, checks whether the projected monthly increase exceeds a defined threshold (here $500/month), and posts a cost summary comment on the pull request showing the before/after breakdown. If the threshold is exceeded, the check fails and the PR cannot merge without explicit override.
+This workflow runs on every pull request touching Terraform files. It builds a cost baseline from the base branch, diffs the PR branch against it, checks whether the projected monthly increase exceeds a defined threshold (here $500/month), and posts a cost summary comment on the pull request showing the before/after breakdown. If the threshold is exceeded, the check fails and the PR cannot merge without explicit override. Infracost's newer `infracost/actions/diff` action (currently `@v5`) wraps this flow in a single step. The explicit version is shown here because it exposes the JSON output the threshold check needs.
 
 The threshold is not fixed — it should vary by environment and change type. A $500/month delta for a production change warrants review; the same delta in a development environment might not. Environment-specific thresholds require separate Infracost configurations per environment directory.
 
@@ -268,7 +293,7 @@ spec:
           serviceAccountName: scaler-sa   # needs patch permission on Deployments
           containers:
           - name: scaler
-            image: bitnami/kubectl:latest
+            image: registry.k8s.io/kubectl:v1.34.0   # pin to your cluster minor version; Bitnami's free public images are no longer maintained
             command:
             - /bin/sh
             - -c
@@ -287,9 +312,9 @@ The corresponding scale-up CronJob runs at the start of business hours. This pat
 
 Before investing in tooling, commitments, or pipeline integration, a one-time structural waste audit against these five categories consistently surfaces the highest-value eliminations in a lifted or early-stage cloud estate:
 
-**Egress cost.** The [lift-and-shift post](/blogs/lift-and-shift-fails-quietly/) covered this as an architectural smell — services that were co-located on-premises generating cloud egress charges for every inter-service call. The fix is architectural (co-locate high-egress services in the same region and AZ) not observational. Topology Aware Routing in Kubernetes (`service.kubernetes.io/topology-mode: auto`) routes pod-to-pod traffic within the same availability zone before crossing AZ boundaries, which directly reduces inter-AZ data transfer charges.
+**Egress cost.** The [lift-and-shift post](/blogs/lift-and-shift-fails-quietly/) covered this as an architectural smell — services that were co-located on-premises generating cloud egress charges for every inter-service call. The fix is architectural (co-locate high-egress services in the same region and AZ) not observational. Topology Aware Routing in Kubernetes (`service.kubernetes.io/topology-mode: auto`) routes pod-to-pod traffic within the same availability zone before crossing AZ boundaries, which directly reduces inter-AZ data transfer charges. On Kubernetes 1.33 and later, `spec.trafficDistribution: PreferClose` on the Service is the simpler field for the same goal.
 
-**Overprovisioned node pools.** The most common Kubernetes compute waste: node pools sized for peak load that sustain that size through off-peak hours because the cluster autoscaler's scale-down threshold was never tuned. The default scale-down behaviour in managed Kubernetes services (EKS, AKS, GKE) is conservative — scale up immediately, scale down slowly — which is right for availability but wrong for cost. Review `--scale-down-unneeded-time` and `--scale-down-utilization-threshold` in your cluster autoscaler configuration; the defaults are almost never optimal for cost.
+**Overprovisioned node pools.** The most common Kubernetes compute waste: node pools sized for peak load that sustain that size through off-peak hours because the cluster autoscaler's scale-down threshold was never tuned. The default scale-down behaviour in managed Kubernetes services (EKS, AKS, GKE) is conservative — scale up immediately, scale down slowly — which is right for availability but wrong for cost. Review `--scale-down-unneeded-time` and `--scale-down-utilization-threshold` in your cluster autoscaler configuration; the defaults are almost never optimal for cost. Karpenter (with its consolidation policies) and EKS Auto Mode take a different approach, repacking and removing underused nodes continuously, and are worth evaluating on EKS.
 
 **Unoptimised data transfer.** Cross-region replication, multi-region active-active architectures, and analytics pipelines that move data between regions for processing before writing it back are often the largest single line item in mature cloud accounts. Model data transfer cost explicitly before any architectural decision that involves inter-region traffic — the [region failure architecture post](/blogs/cloud_native_region_failure_architecture/) covers the resilience trade-offs; the cost trade-off needs equal weight.
 

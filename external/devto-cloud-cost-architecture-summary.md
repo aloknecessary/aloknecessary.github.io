@@ -28,7 +28,7 @@ The commitment model constrains the operational assumptions your workload can ma
 - **On-Demand** — unpredictable burst, new workloads not yet baselined
 - **Savings Plans** — 20–66% discount, flexible across instance types
 - **Reserved Instances** — 40–72% discount, locked to specific instance family
-- **Spot/Preemptible** — up to 90% discount, two-minute eviction notice
+- **Spot/Preemptible** — up to 90% discount, eviction notice of two minutes on AWS and 30 seconds on Azure
 
 The rule: baseline on on-demand for 2–4 weeks before committing. Savings Plans before Reserved Instances for flexibility.
 

@@ -1,7 +1,7 @@
 ---
 title: "Event-Driven Architecture: The Dual Write Problem and How to Solve It"
 date: 2026-05-29
-last_modified_at: 2026-12-29T10:00:00+05:30
+last_modified_at: 2026-12-30T14:28:00+05:30
 author: Alok Ranjan Daftuar
 description: "A deep dive into the dual write problem in event-driven microservices — why writing to a database and publishing an event without atomicity fails silently, and how to fix it with the Outbox Pattern, Change Data Capture, and Event Sourcing."
 excerpt: "Writing to a database and publishing an event in the same operation without a transaction boundary is one of the most common correctness bugs in microservices. This post covers why it happens, the three solutions (Outbox Pattern, CDC with Debezium, Event Sourcing), and the operational concerns that determine which to choose."
@@ -16,7 +16,7 @@ series_order: 6
 update_note: |
   **Dec 2026**
 
-  - Debezium connector example updated: removed database.server.name, switched to delete.tombstone.handling.mode.
+  - Debezium connector example updated: removed `database.server.name`, switched to `delete.tombstone.handling.mode`.
   - Added the Debezium outbox event router and the SQS FIFO deduplication window.
 ---
 

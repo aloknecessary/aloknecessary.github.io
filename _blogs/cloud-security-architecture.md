@@ -1,7 +1,7 @@
 ---
 title: "Cloud Security Architecture: From Shared Responsibility to Zero Trust"
 date: 2026-07-21
-last_modified_at: 2026-07-21T15:30:00+05:30
+last_modified_at: 2026-12-30T14:28:00+05:30
 author: Alok Ranjan Daftuar
 description: "The security posture that underpins a production cloud system — shared responsibility boundaries, IAM least-privilege at scale, secrets management without credential sprawl, network segmentation that doesn't recreate on-premises perimeters, and zero-trust applied to Kubernetes workloads."
 excerpt: "Cloud security is not a layer you add after the architecture is designed — it is a set of architectural decisions made at the same time as resilience, cost, and modernisation. This post covers shared responsibility boundaries, IAM least-privilege at scale, secrets management, network segmentation, and zero-trust for Kubernetes workloads."
@@ -12,11 +12,18 @@ categories:
 tags: [cloud-security, zero-trust, iam, kubernetes, secrets-management, azure, aws, devops, production, github-actions]
 series: "Cloud Architecture"
 series_order: 5
+update_note: |
+  **Dec 2026**
+
+  - Breach cost updated to the IBM 2026 report ($4.99M).
+  - EKS Pod Identity added alongside IRSA and Azure Workload Identity.
+  - Secrets Store CSI example no longer syncs into a Kubernetes Secret, with a note on enabling rotation.
+  - Cosign is a Sigstore (OpenSSF) project, not CNCF. OIDC example updated to configure-aws-credentials v6, with a note on immutable `sub` claims.
 ---
 
 ## Introduction
 
-The previous posts in this series have covered what breaks after migration, how to design for region-level failures, how to modernise lifted workloads, and how to engineer cost control into infrastructure. There is a dimension all four posts have treated as context rather than subject: security. Not because it's less important — IBM's Cost of a Data Breach Report puts the global average breach cost at USD 4.44 million — but because cloud security is its own architectural discipline, with its own failure modes and its own body of production-tested patterns.
+The previous posts in this series have covered what breaks after migration, how to design for region-level failures, how to modernise lifted workloads, and how to engineer cost control into infrastructure. There is a dimension all four posts have treated as context rather than subject: security. Not because it's less important — IBM's Cost of a Data Breach Report puts the global average breach cost at USD 4.99 million in its 2026 edition — but because cloud security is its own architectural discipline, with its own failure modes and its own body of production-tested patterns.
 
 > 89% of organisations experienced a Kubernetes security incident in the last year, often due to lateral movement after an initial pod compromise.
 
@@ -138,7 +145,7 @@ The architectural goal is to eliminate long-lived static credentials from produc
 
 ### IRSA and Workload Identity — Cloud Credentials Without Files
 
-IAM Roles for Service Accounts (IRSA, AWS) and Workload Identity Federation (Azure) let a Kubernetes pod assume a cloud IAM role without possessing any credential file, access key, or secret. The pod's Kubernetes service account token is exchanged for a short-lived cloud credential at runtime, via OIDC federation between the Kubernetes cluster and the cloud provider's IAM.
+IAM Roles for Service Accounts (IRSA, AWS), EKS Pod Identity (AWS) and Workload Identity Federation (Azure) let a Kubernetes pod assume a cloud IAM role without possessing any credential file, access key, or secret. The pod's Kubernetes service account token is exchanged for a short-lived cloud credential at runtime. IRSA and Azure Workload Identity do this through OIDC federation between the cluster and the cloud provider's IAM. EKS Pod Identity, the newer AWS option, replaces the per-cluster OIDC provider and the role trust-policy edits with an EKS-managed association between a service account and a role, which is simpler to operate across many clusters.
 
 ```yaml
 # Kubernetes side: annotate the ServiceAccount with the IAM role to assume
@@ -180,15 +187,9 @@ spec:
       - objectName: "prod/order-service/payment-api-key"
         objectType: "secretsmanager"
         objectAlias: "payment-api-key"
-  secretObjects:
-  - secretName: order-service-secrets
-    type: Opaque
-    data:
-    - objectName: db-password
-      key: DB_PASSWORD
-    - objectName: payment-api-key
-      key: PAYMENT_API_KEY
 ```
+
+Two operational notes. File refresh on rotation needs the driver's rotation reconciler enabled (`enableSecretRotation` in the Helm chart, plus the provider's rotation settings), and the application must re-read the file, since a mounted file that changes under a process that read it once at startup does nothing. The CSI driver can also sync a mounted secret into a Kubernetes `Secret` through a `secretObjects` block, but that recreates the etcd-stored Secret and env-var pattern this section is trying to avoid, so the example above leaves it out.
 
 The two things this pattern explicitly prevents: secrets stored in Kubernetes `Secret` objects backed only by etcd (which is base64-encoded, not encrypted, by default), and secrets injected as environment variables at pod creation time (which bake the secret into the pod spec, visible in `kubectl describe pod`, and not updated when the secret rotates).
 
@@ -350,7 +351,7 @@ jobs:
       id-token: write    # required for OIDC token request
       contents: read
     steps:
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: arn:aws:iam::123456789:role/github-deploy-role
           role-session-name: GitHubActions-${% raw %}{{ github.run_id }}{% endraw %}
@@ -358,9 +359,9 @@ jobs:
           # No access key or secret — OIDC token exchanged for short-lived credentials
 ```
 
-The IAM trust policy on `github-deploy-role` should restrict the `sub` claim to the specific repository and branch — `repo:your-org/your-repo:ref:refs/heads/main` — so the role cannot be assumed from any other repository or branch, even within the same GitHub organisation.
+The IAM trust policy on `github-deploy-role` should restrict the `sub` claim to the specific repository and branch — `repo:your-org/your-repo:ref:refs/heads/main` — so the role cannot be assumed from any other repository or branch, even within the same GitHub organisation. Repositories created after July 15, 2026, or renamed or transferred after that date, use an immutable `sub` format that includes the numeric owner and repository IDs, so check which format each repository emits. The [GitHub Actions OIDC](/blogs/github-actions-oidc/) post covers the details.
 
-**Image signing and verification.** Container images should be signed at build time and verified at admission time. Sigstore's Cosign (now a CNCF project) provides the standard tooling; AWS Signer and Azure Container Registry both offer managed signing. Policy enforcement via Kyverno or OPA Gatekeeper can reject unsigned or unverified images at the Kubernetes admission webhook before they run.
+**Image signing and verification.** Container images should be signed at build time and verified at admission time. Sigstore's Cosign (a Sigstore project under the OpenSSF) provides the standard tooling; AWS Signer and Azure Container Registry both offer managed signing. Policy enforcement via Kyverno or OPA Gatekeeper can reject unsigned or unverified images at the Kubernetes admission webhook before they run.
 
 **Dependency and vulnerability scanning.** Integrate Trivy or Grype into the build pipeline as a blocking step — builds that produce images with high or critical CVEs fail rather than pushing to the registry. The same scan should run against base images on a schedule independent of builds, because a vulnerability discovered after a build produces a non-compliant image that is currently running in production.
 
@@ -406,7 +407,7 @@ Before declaring a cloud architecture production-ready from a security perspecti
 **Secrets Management**
 
 - [ ] **No static credentials in application code, environment variables, Docker images, or CI/CD logs** — zero tolerance; any finding treated as compromised immediately
-- [ ] **IRSA (AWS) or Workload Identity (Azure) configured** for all pods that access cloud services — no credential files mounted in pods
+- [ ] **IRSA or EKS Pod Identity (AWS), or Workload Identity (Azure), configured** for all pods that access cloud services — no credential files mounted in pods
 - [ ] **Secrets mounted as files via CSI driver** — not environment variables; refreshed on rotation without pod restart
 - [ ] **Secret rotation schedule defined** — automated where possible (RDS, ElastiCache support native rotation); documented schedule for third-party credentials
 

@@ -1,7 +1,7 @@
 ---
 title: "Why Lift-and-Shift Fails Quietly: Architectural Smells That Appear After Migration"
 date: 2026-05-14
-last_modified_at: 2026-05-14
+last_modified_at: 2026-12-30T14:28:00+05:30
 author: Alok Ranjan Daftuar
 description: "The architectural debt that migrated workloads accumulate — and why it doesn't show up until you're in production, paying real bills, and fielding real complaints."
 excerpt: "Lift-and-shift leaves on-premises assumptions baked into a system operating in a fundamentally different environment. This post covers the six architectural smells that surface after migration — latency amplification, chatty services, cost surprises, stateful assumptions, observability voids, and distributed monoliths — with diagnostics and mitigations for each."
@@ -13,6 +13,12 @@ tags: [lift-and-shift, cloud-migration, latency, cost-optimization, devops, arch
 subcategory: architecture
 series: "Cloud Architecture"
 series_order: 1
+update_note: |
+  **Dec 2026**
+
+  - Egress table corrected: RDS Multi-AZ replication is not billed, and origin fetches into CloudFront are free.
+  - The dev-cluster shutdown example now uses `az aks stop` with OIDC login, since a system node pool cannot be scaled to zero.
+  - The closing "Next" pointer now links to the actual next post in the series.
 ---
 
 ## Introduction
@@ -224,8 +230,8 @@ On-premises, data moving between servers is free. In cloud, data leaving a regio
 | Pattern | On-prem cost | Cloud cost | Notes |
 | --- | --- | --- | --- |
 | Log aggregation from 10 nodes | $0 | ~$45/mo egress | Unbounded with node count |
-| Cross-AZ DB replication | $0 | ~$0.01/GB both directions | Surprise at high write volumes |
-| CDN origin pull (unoptimized) | $0 | $0.085–$0.09/GB | Amplified by cache misses |
+| Cross-AZ replication of self-managed databases | $0 | ~$0.01/GB both directions | Surprise at high write volumes. RDS Multi-AZ replication traffic is not billed |
+| Internet egress from origin (unoptimized CDN or direct serving) | $0 | ~$0.09/GB for the first 10 TB | Amplified by cache misses. Origin fetches from AWS origins into CloudFront are not billed |
 | Backup to external storage | $0 | Per GB retrieval + egress | DR drills get expensive fast |
 | Inter-service traffic (cross-AZ) | $0 | $0.01/GB per direction | Invisible in single-AZ PoCs |
 
@@ -243,7 +249,7 @@ On-premises servers run 24/7 because the capital cost is sunk. Cloud charges per
 
 ```yaml
 # GitHub Actions: automatic environment teardown
-# Scale dev AKS cluster to 0 outside business hours
+# Stop the dev AKS cluster outside business hours
 
 name: Stop dev cluster
 on:
@@ -251,17 +257,28 @@ on:
     - cron: '0 20 * * 1-5'   # 8pm weekdays
     - cron: '0 8 * * 6'       # Saturday morning (safety net)
 
+permissions:
+  id-token: write   # OIDC login, no stored credentials
+  contents: read
+
 jobs:
-  scale-down:
+  stop-cluster:
     runs-on: ubuntu-latest
     steps:
-      - name: Scale AKS dev cluster to 0
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Stop AKS dev cluster
         run: |
-          az aks scale \
+          az aks stop \
             --resource-group rg-dev \
-            --name aks-dev \
-            --node-count 0
+            --name aks-dev
 ```
+
+`az aks stop` halts the control plane and all node pools, and `az aks start` brings them back. Scaling to zero with `az aks scale --node-count 0` does not work for a system node pool, which must keep at least one node. The OIDC login pattern is covered in [GitHub Actions OIDC](/blogs/github-actions-oidc/).
 
 ### Other cost patterns to audit immediately post-migration
 
@@ -426,4 +443,4 @@ The test of a successful migration is not whether the application starts. It's w
 ---
 
 *Part of an ongoing series on production-grade cloud architecture.*  
-*Next: When Kubernetes Makes Things Worse — Operational Debt in Over-Orchestrated Systems.*
+*Next: [Designing Cloud-Native Systems That Survive Region-Level Failures](/blogs/cloud_native_region_failure_architecture/).*
