@@ -1,5 +1,25 @@
 <script>
 (function () {
+  var CACHE_KEY = 'deployInfo';
+  var CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
+
+  function render(text) {
+    document.querySelectorAll('.deploy-info-text').forEach(function (el) { el.textContent = text; });
+  }
+
+  function readCache() {
+    try {
+      var c = JSON.parse(localStorage.getItem(CACHE_KEY));
+      return c && c.text ? c : null;
+    } catch (e) { return null; }
+  }
+
+  var cached = readCache();
+  if (cached && Date.now() - cached.t < CACHE_TTL_MS) {
+    render(cached.text);
+    return;
+  }
+
   fetch('https://api.github.com/repos/aloknecessary/aloknecessary.github.io/actions/runs?per_page=1&status=success&branch=main')
     .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
     .then(function (data) {
@@ -14,11 +34,14 @@
       }).format(utc).replace(',', '') + ' IST';
       var istMonth = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', month: 'numeric' }).format(utc);
       var year = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', year: 'numeric' }).format(utc);
-      var text = 'v' + year + '.' + istMonth + '.0.' + sha + ' released on ' + display;
-      document.querySelectorAll('.deploy-info-text').forEach(function (el) { el.textContent = text; });
+      var month = String(istMonth).padStart(2, '0');
+      var text = 'v' + year + '.' + month + '.' + sha + ' released on ' + display;
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), text: text })); } catch (e) { /* storage unavailable */ }
+      render(text);
     })
     .catch(function () {
-      document.querySelectorAll('.deploy-info-text').forEach(function (el) { el.textContent = ''; });
+      // On failure, fall back to the last known value (even if expired) rather than a blank footer
+      render(cached ? cached.text : '');
     });
 })();
 </script>
